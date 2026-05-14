@@ -262,18 +262,22 @@ BuildIntel AI adheres to the **"Boardroom Intelligence"** design system:
 
 ---
 
-## 🖼️ Screenshots
+## 📸 Screenshots
 
-> *Placeholders for GitHub Documentation*
+### Executive Dashboard
+![Executive Dashboard](screenshots/dashboard.png)
 
-### **Executive Dashboard**
-![Dashboard Placeholder](https://via.placeholder.com/1200x600/1e293b/ffffff?text=BuildIntel+AI+-+Executive+Dashboard)
+### Project Analytics
+![Project Analytics](screenshots/analytics.png)
 
-### **Project Analytics**
-![Analytics Placeholder](https://via.placeholder.com/1200x600/0f172a/ffffff?text=BuildIntel+AI+-+Analytics+Engine)
+### AI Insights
+![AI Insights](screenshots/ai-insights.png)
 
-### **Strategic Dossier (PDF)**
-![PDF Placeholder](https://via.placeholder.com/1200x800/ffffff/000000?text=BuildIntel+AI+-+Strategic+Dossier+PDF)
+### Forecast & Planning
+![Forecast & Planning](screenshots/forecast.png)
+
+### Strategic Intelligence Report
+![Strategic Intelligence Report](screenshots/report.png)
 
 ---
 
