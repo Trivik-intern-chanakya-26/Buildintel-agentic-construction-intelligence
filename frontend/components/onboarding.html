@@ -1,0 +1,104 @@
+<div id="onboarding-view" class="fade-in">
+    <!-- Premium Header Box -->
+    <div class="dashboard-hero">
+        <div class="hero-left">
+            <h1>BuildIntel AI</h1>
+            <p>Agentic Construction Intelligence Platform</p>
+        </div>
+        <div class="hero-right"></div>
+    </div>
+
+    <div class="empty-state-ultra">
+
+        <div class="upload-center-card glass">
+            <div class="empty-icon-box">
+                <i class="bi bi-layers-half"></i>
+                <div class="pulse-ring"></div>
+            </div>
+            <h2 style="font-size: 1.8rem; font-weight: 700; margin-bottom: 1rem; letter-spacing: -0.02em;">Intelligence Gap Detected</h2>
+            <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 2rem;">
+                Upload your construction dataset to unlock agentic insights, predictive analytics, and premium operational intelligence.
+            </p>
+            
+            <div class="onboarding-guidance" style="text-align: left; background: rgba(99, 102, 241, 0.05); padding: 20px; border-radius: 12px; margin-bottom: 2rem; border: 1px solid rgba(99, 102, 241, 0.1);">
+                <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                    <i class="bi bi-check-circle-fill" style="color: var(--primary);"></i>
+                    <span style="font-size: 0.9rem; font-weight: 500;">Secure Excel/CSV Data Ingestion</span>
+                </div>
+                <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                    <i class="bi bi-check-circle-fill" style="color: var(--primary);"></i>
+                    <span style="font-size: 0.9rem; font-weight: 500;">Automatic KPI & Metric Normalization</span>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <i class="bi bi-check-circle-fill" style="color: var(--primary);"></i>
+                    <span style="font-size: 0.9rem; font-weight: 500;">AI-Driven Portfolio Risk Analysis</span>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="onboarding-initialize-btn" style="width: 100%; padding: 16px 30px; font-size: 1rem; border-radius: 12px;">
+                <i class="bi bi-cloud-arrow-up" style="margin-right: 8px;"></i>
+                Initialize Ingestion
+            </button>
+            <input type="file" id="onboarding-file-input" hidden accept=".xlsx,.xls,.csv">
+        </div>
+    </div>
+</div>
+
+<style>
+    .empty-state-ultra {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 70vh;
+        padding: 2rem;
+        width: 100%;
+    }
+
+    .upload-center-card {
+        max-width: 550px;
+        width: 100%;
+        text-align: center;
+        padding: 4rem 3rem;
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px dashed var(--primary);
+        border-radius: 24px;
+        box-shadow: var(--glass-shadow);
+        animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .empty-icon-box {
+        position: relative;
+        width: 90px;
+        height: 90px;
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2.5rem;
+        font-size: 3rem;
+        color: var(--primary);
+    }
+
+    .pulse-ring {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border-radius: 24px;
+        border: 2px solid var(--primary);
+        opacity: 0.5;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); opacity: 0.5; }
+        100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    @keyframes slideUpFade {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>

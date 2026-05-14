@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Executive Intelligence Report | BuildIntel AI</title>
+    <link rel="stylesheet" href="{{ css_path }}">
+</head>
+<body>
+
+    <!-- PAGE 1: STRATEGIC OVERVIEW -->
+    <div class="page">
+        <div class="report-header">
+            <div class="header-left">
+                <div class="branding">
+                    <span class="logo-icon"></span>
+                    <span class="brand-name">BuildIntel AI</span>
+                </div>
+                <div class="report-type">Executive Intelligence Report</div>
+                <div class="report-subtitle">AI-Powered Construction Portfolio Intelligence</div>
+            </div>
+            <div class="header-right">
+                <div class="meta-item"><span>GENERATED:</span> {{ date }}</div>
+                <div class="meta-item"><span>REPORT ID:</span> {{ report_id }}</div>
+                <div class="meta-item"><span>AI CONFIDENCE:</span> <span class="confidence-tag">{{ confidence }}%</span></div>
+            </div>
+        </div>
+
+        <div class="title-section">
+            <h1>{{ report_title }}</h1>
+            <p class="executive-summary-line">Strategic operational intelligence generated from live portfolio analytics.</p>
+        </div>
+
+        {% if show_overview %}
+        <div class="section-container">
+            <div class="section-label">01. Portfolio Overview</div>
+            <div class="kpi-grid">
+                {% for kpi in kpis %}
+                <div class="kpi-card" style="border-left: 4px solid {{ kpi.color }};">
+                    <div class="kpi-label">{{ kpi.label }}</div>
+                    <div class="kpi-value">{{ kpi.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="section-container">
+            <div class="section-label">02. Strategic Executive Summary</div>
+            <div class="executive-summary-block">
+                {{ executive_summary }}
+            </div>
+        </div>
+
+        <div class="section-container">
+            <div class="section-label">03. Intelligence Analytics Suite</div>
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <div class="chart-label">Portfolio Completion Distribution</div>
+                    <img src="data:image/png;base64,{{ chart_distribution }}" class="report-chart">
+                </div>
+                <div class="chart-box">
+                    <div class="chart-label">Forecast Progress Trajectory</div>
+                    <img src="data:image/png;base64,{{ chart_velocity }}" class="report-chart">
+                </div>
+            </div>
+            
+            <div class="ai-observations-panel">
+                <div class="panel-header">Agentic Strategic Observations</div>
+                <div class="observations-grid">
+                    {% for obs in observations %}
+                    <div class="observation-item">
+                        <div class="obs-title">{{ obs.title }}</div>
+                        <div class="obs-body">{{ obs.content }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="report-footer">
+            <div class="footer-left">BuildIntel AI | Operational Intelligence Division</div>
+            <div class="footer-right">AI Generated Disclaimer: Values are based on real-time data ingestion models.</div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: OPERATIONAL INTELLIGENCE -->
+    <div class="page">
+        <div class="section-container">
+            <div class="section-label">04. Multi-Dimensional Risk & Forecast Analysis</div>
+            
+            <div class="intelligence-sections">
+                <div class="intel-section">
+                    <div class="intel-header" style="color: #ef4444;">Risk Exposure Analysis</div>
+                    <p class="intel-body">{{ risk_analysis }}</p>
+                </div>
+                
+                <div class="intel-section">
+                    <div class="intel-header" style="color: #f59e0b;">Forecast Timeline Assessment</div>
+                    <p class="intel-body">{{ forecast_analysis }}</p>
+                    <div class="forecast-cards">
+                        <div class="f-card">
+                            <div class="f-label">Optimistic Projection</div>
+                            <div class="f-value">{{ optimistic_days }} Days</div>
+                            <div class="f-meta" style="color: #10b981;">-15% Target Acceleration</div>
+                        </div>
+                        <div class="f-card">
+                            <div class="f-label">Baseline (Standard)</div>
+                            <div class="f-value">{{ baseline_days }} Days</div>
+                            <div class="f-meta" style="color: var(--accent);">On Track Velocity</div>
+                        </div>
+                        <div class="f-card">
+                            <div class="f-label">Risk Exposure Delay</div>
+                            <div class="f-value">{{ risk_days }} Days</div>
+                            <div class="f-meta" style="color: #ef4444;">+15% Schedule Drift</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="intel-section">
+                    <div class="intel-header" style="color: #10b981;">Strategic Recommendations</div>
+                    <p class="intel-body">{{ strategic_recs }}</p>
+                </div>
+
+                <div class="intel-section">
+                    <div class="intel-header" style="color: #6366f1;">AI Operational Intelligence</div>
+                    <p class="intel-body">{{ operational_intel }}</p>
+                </div>
+            </div>
+        </div>
+
+    {% if show_projects %}
+    <!-- PAGE 3: PROJECT REGISTRY -->
+    <div class="page">
+        <div class="section-container">
+            <div class="section-label">05. Enterprise Project Registry</div>
+            <div class="registry-container">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Project Identifier</th>
+                            <th>Status</th>
+                            <th>Tonnage (MT)</th>
+                            <th>Done (MT)</th>
+                            <th>Health</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in projects %}
+                        <tr>
+                            <td class="font-bold">{{ project.name }}</td>
+                            <td>{{ project.status }}</td>
+                            <td>{{ project.tonnage }}</td>
+                            <td>{{ project.done }}</td>
+                            <td>{{ project.health }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="report-footer">
+            <div class="footer-left">BuildIntel AI | Page 03</div>
+            <div class="footer-right">Project Operational Status | Generated: {{ date }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+</body>
+</html>

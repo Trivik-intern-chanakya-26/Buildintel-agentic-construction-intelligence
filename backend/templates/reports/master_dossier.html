@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Strategic Dossier | BuildIntel AI</title>
+    <link rel="stylesheet" href="{{ css_path }}">
+    <style>
+        .status-pill { padding: 1.5px 6px; border-radius: 3px; font-size: 8px; font-weight: 800; text-transform: uppercase; border: 1px solid #000; }
+        .pill-completed { background: #dcfce7; color: #166534; }
+        .pill-ongoing { background: #e0f2fe; color: #075985; }
+        .pill-delayed { background: #fee2e2; color: #991b1b; }
+        .pill-yts { background: #f1f5f9; color: #475569; }
+    </style>
+</head>
+<body>
+    {% macro report_header(section_title, section_id) %}
+    <header>
+        <div class="header-branding">
+            <div class="brand-box">BI</div>
+            <div class="brand-text">BuildIntel AI</div>
+        </div>
+        <div class="header-meta">
+            <div class="classification-tag">EXECUTIVE DOSSIER | REGISTRY {{ timestamp }}</div>
+            <div class="report-id">PAGE {{ caller() }} OF 07</div>
+        </div>
+    </header>
+    <div class="section-marker">{{ section_id }} | {{ section_title }}</div>
+    {% endmacro %}
+
+    {% macro report_footer() %}
+    <footer>
+        <div>BuildIntel AI Strategic Intelligence Registry</div>
+        <div>Boardroom Authorized Copy</div>
+    </footer>
+    {% endmacro %}
+
+    <!-- PAGE 1: COVER PAGE -->
+    <div class="pdf-page">
+        <div class="cover-page">
+            <div class="header-branding" style="margin-bottom: 10mm;">
+                <div class="brand-box" style="width: 28px; height: 28px; font-size: 14pt;">BI</div>
+                <div class="brand-text" style="font-size: 11pt;">BuildIntel AI</div>
+            </div>
+
+            <div class="cover-content">
+                <div class="section-marker">Portfolio Performance Audit</div>
+                <h1>Strategic Intelligence<br>Executive Dossier</h1>
+                <p class="lead-text" style="width: 80%;">
+                    A unified autonomous assessment of project nodes, execution health, and risk vectors across the {{ region }} portfolio registry.
+                </p>
+            </div>
+
+            <div class="metric-grid" style="margin-top: 10mm; grid-template-columns: repeat(3, 1fr);">
+                <div class="metric-card">
+                    <div class="metric-label">System Confidence</div>
+                    <div class="metric-value-premium">{{ confidence }}%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Risk Temperature</div>
+                    <div class="metric-value-premium" style="color: var(--status-danger);">{{ risk_temp }}°</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Audit Level</div>
+                    <div class="metric-value-premium">L-04</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 15mm; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                    <div class="metric-label">Registry Release</div>
+                    <div style="font-weight: 700; font-size: 9pt;">{{ date }}</div>
+                </div>
+                <div class="resolution-seal">
+                    AUTHENTICATED DOSSIER
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAGE 2: EXECUTIVE SUMMARY -->
+    <div class="pdf-page">
+        {% call report_header("Strategic Overview", "SECTION 01") %}1{% endcall %}
+
+        <h2>Portfolio Summary Audit</h2>
+        <p class="lead-text" style="text-align: justify;">
+            {{ section_summary.context|default('') }} <strong>{{ section_summary.observation|default('') }}</strong> {{ section_summary.impact|default('') }}
+        </p>
+
+        <div class="executive-callout">
+            <div class="callout-label">Strategic Directive</div>
+            <div>{{ section_summary.recommendation|default('Nominal monitoring suggested.') }}</div>
+        </div>
+
+        <h3>Portfolio Deployment Matrix</h3>
+        <table class="audit-table">
+            <thead>
+                <tr>
+                    <th>Registry Status</th>
+                    <th class="num">Nodes</th>
+                    <th class="num">Volume (MT)</th>
+                    <th class="num">Concentration</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary_report if row.Status != 'Grand Total' %}
+                <tr>
+                    <td><span class="status-pill pill-{{ row.Status|lower|replace(' ', '-') }}">{{ row.Status }}</span></td>
+                    <td class="num bold">{{ row['No. of Projects']|default(0) }}</td>
+                    <td class="num">{{ row['Total BOQ Qty (MT)']|default(0)|round|int }}</td>
+                    <td class="num" style="color: var(--brand-primary); font-weight: 700;">{{ ((row['No. of Projects']|default(0) / (kpis.total_projects|default(1))) * 100)|round|int }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="executive-callout" style="margin-top: 6mm;">
+            <div class="callout-label">Registry Insight</div>
+            <p style="margin: 0;">
+                Portfolio analysis indicates primary workload density within <strong>{{ kpis.delayed }}</strong> delayed project nodes, totaling <strong>{{ kpis.delayed_pct }}%</strong> of overall registry exposure.
+            </p>
+        </div>
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 3: PERFORMANCE METRICS -->
+    <div class="pdf-page">
+        {% call report_header("Health Metrics", "SECTION 02") %}2{% endcall %}
+
+        <h2>Operational Health Registry</h2>
+        
+        <div class="metric-grid">
+            <div class="metric-card">
+                <div class="metric-label">Health Index</div>
+                <div class="metric-value-premium" style="color: var(--status-success);">{{ kpis.health_index }}%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Maturity</div>
+                <div class="metric-value-premium">{{ kpis.completion_rate }}%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Execution Drift</div>
+                <div class="metric-value-premium" style="color: var(--status-warning);">{{ kpis.execution_drift }}%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Risk Exposure</div>
+                <div class="metric-value-premium" style="color: var(--status-danger);">{{ kpis.delayed_pct }}%</div>
+            </div>
+        </div>
+
+        <table class="audit-table">
+            <thead>
+                <tr>
+                    <th>Performance Vector</th>
+                    <th class="num">Audit Value</th>
+                    <th>Status</th>
+                    <th>Executive Observation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="bold">Unified Health Index</td>
+                    <td class="num">{{ kpis.health_index }}%</td>
+                    <td><span class="status-pill pill-completed">Nominal</span></td>
+                    <td>Registry remains within strategic compliance limits.</td>
+                </tr>
+                <tr>
+                    <td class="bold">Portfolio Maturity</td>
+                    <td class="num">{{ kpis.completion_rate }}%</td>
+                    <td><span class="status-pill pill-ongoing">Optimal</span></td>
+                    <td>Delivery velocity aligned with baseline targets.</td>
+                </tr>
+                <tr>
+                    <td class="bold">Systematic Drift</td>
+                    <td class="num">{{ kpis.execution_drift }}%</td>
+                    <td><span class="status-pill pill-delayed">Warning</span></td>
+                    <td>Identified variance in secondary project clusters.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="section-divider"></div>
+
+        <h3>Autonomous Risk Assessment</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="executive-callout" style="border-left-color: var(--status-danger);">
+                <div class="callout-label">Risk Vector</div>
+                <p style="margin: 0; font-size: 8pt;">{{ section_portfolio.observation|default('No critical vectors identified.') }}</p>
+            </div>
+            <div class="executive-callout" style="border-left-color: var(--status-warning);">
+                <div class="callout-label">Strategic Impact</div>
+                <p style="margin: 0; font-size: 8pt;">{{ section_portfolio.impact|default('Impact remains localized.') }}</p>
+            </div>
+        </div>
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 4: VISUAL ANALYSIS -->
+    <div class="pdf-page">
+        {% call report_header("Intelligence Graphics", "SECTION 03") %}3{% endcall %}
+
+        <h2>Executive Visual Analysis</h2>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div class="executive-chart-box">
+                <div class="callout-label">Distribution Audit</div>
+                <div class="chart-placeholder">[ Unified Status Sync ]</div>
+                <p style="font-size: 7.5pt; color: var(--text-secondary);">{{ chart_explanations.status.interpretation }}</p>
+            </div>
+            <div class="executive-chart-box">
+                <div class="callout-label">Velocity Tracking</div>
+                <div class="chart-placeholder">[ S-Curve Projection ]</div>
+                <p style="font-size: 7.5pt; color: var(--text-secondary);">{{ chart_explanations.scurve.meaning }}</p>
+            </div>
+        </div>
+
+        <div class="executive-chart-box" style="margin-top: 5mm;">
+            <div class="callout-label">Concentration Analysis (Pareto)</div>
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: center;">
+                <div class="chart-placeholder" style="height: 120px;">[ Pareto Logic Sync ]</div>
+                <div style="font-size: 7.5pt;">
+                    <div class="callout-label" style="opacity: 0.6; font-size: 5pt;">Audit Conclusion</div>
+                    <p style="margin-bottom: 2mm;">{{ chart_explanations.pareto.interpretation }}</p>
+                    <div class="callout-label" style="opacity: 0.6; font-size: 5pt;">Strategic Context</div>
+                    <p>{{ chart_explanations.pareto.meaning }}</p>
+                </div>
+            </div>
+        </div>
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 5: PROJECT DRILLDOWN -->
+    <div class="pdf-page">
+        {% call report_header("Case Drilldown", "SECTION 04") %}4{% endcall %}
+
+        {% if drilldown_project %}
+        <h2>Case Audit: {{ drilldown_project.name }}</h2>
+        <div class="executive-callout" style="padding: 10px 20px;">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                <div>
+                    <div class="metric-label">Registry Status</div>
+                    <span class="status-pill pill-{{ drilldown_project.status|lower }}">{{ drilldown_project.status }}</span>
+                </div>
+                <div>
+                    <div class="metric-label">Workload (MT)</div>
+                    <div class="bold">{{ drilldown_project.tonnage }}</div>
+                </div>
+                <div>
+                    <div class="metric-label">Completion</div>
+                    <div class="bold" style="color: var(--status-success);">{{ drilldown_project.completion }}%</div>
+                </div>
+                <div>
+                    <div class="metric-label">Location Node</div>
+                    <div class="bold">{{ drilldown_project.location }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 150px; gap: 15px; margin-top: 5mm;">
+            <div class="executive-callout">
+                <div class="callout-label">Audit Observation</div>
+                <p style="margin: 0; font-size: 8.5pt;">{{ drilldown_project.obs|default('Observation node pending.') }}</p>
+            </div>
+            <div class="executive-callout" style="border-left-color: var(--status-warning); text-align: center;">
+                <div class="callout-label">Backlog MT</div>
+                <div class="metric-value-premium" style="font-size: 20pt; color: var(--status-warning);">{{ drilldown_project.balance|default(0) }}</div>
+            </div>
+        </div>
+        {% else %}
+        <h2>Global Registry Drilldown</h2>
+        <div class="executive-callout" style="text-align: center; padding: 10mm 0;">
+            <p style="color: var(--text-muted); font-size: 9pt;">Unified portfolio projects identified for executive monitoring.</p>
+        </div>
+        {% endif %}
+
+        <div class="section-divider"></div>
+
+        <h3>Strategic Project Registry</h3>
+        <table class="audit-table">
+            <thead>
+                <tr>
+                    <th>Identifier</th>
+                    <th>Status</th>
+                    <th class="num">Workload</th>
+                    <th class="num">Maturity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects[:14] %}
+                <tr>
+                    <td class="bold">{{ project.name }}</td>
+                    <td><span class="status-pill pill-{{ project.status|lower }}">{{ project.status }}</span></td>
+                    <td class="num">{{ project.tonnage }} MT</td>
+                    <td class="num bold" style="color: var(--brand-primary);">{{ project.completion }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 6: AI INTELLIGENCE -->
+    <div class="pdf-page">
+        {% call report_header("AI Intelligence", "SECTION 05") %}5{% endcall %}
+
+        <h2>Strategic AI Insights</h2>
+        <div class="executive-callout" style="border-left-color: var(--brand-secondary); background: rgba(129, 140, 248, 0.05);">
+            <div class="callout-label">Autonomous Directive</div>
+            <div style="font-size: 9.5pt; line-height: 1.8; color: var(--text-primary);">
+                {% set ai_text = ai_insights_sync.generated_text if ai_insights_sync and ai_insights_sync.generated_text else 'Registry analysis in progress. Executive vectors stabilizing.' %}
+                {% set ai_lines = ai_text.replace('. ', '.\n').split('\n') %}
+                {% for line in ai_lines if line|length > 5 %}
+                    <div class="exec-bullet">{{ line }}</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        <h3>Risk Exposure Vectors</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="executive-callout" style="border-left-color: var(--status-danger);">
+                <div class="callout-label">Primary Risk Node</div>
+                <p style="font-size: 8pt; margin: 0;">{{ section_risk.observation|default('No primary risks.') }}</p>
+            </div>
+            <div class="executive-callout" style="border-left-color: var(--status-warning);">
+                <div class="callout-label">Portfolio Mitigation</div>
+                <p style="font-size: 8pt; margin: 0;">{{ section_risk.impact|default('Mitigation remains effective.') }}</p>
+            </div>
+        </div>
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 7: RESOLUTION -->
+    <div class="pdf-page">
+        {% call report_header("Resolution", "SECTION 06") %}6{% endcall %}
+
+        <h2>Executive Directives</h2>
+        <table class="audit-table" style="margin-top: 2mm;">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th>Strategic Directive</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in recommendations %}
+                <tr>
+                    <td class="bold" style="color: var(--brand-primary);">D-0{{ loop.index }}</td>
+                    <td class="bold" style="font-size: 8.5pt;">{{ rec }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="executive-callout" style="margin-top: 10mm; border-left-width: 6px;">
+            <div class="callout-label">Strategic Outlook</div>
+            <div style="font-size: 13pt; font-weight: 800; color: var(--brand-primary); margin-bottom: 5px;">
+                {{ conclusion|default('Stability Confirmed.') }}
+            </div>
+            <p style="font-size: 8.5pt; color: var(--text-secondary);">{{ strategic_outlook|default('Maintaining high-fidelity delivery trajectory across all registry nodes.') }}</p>
+        </div>
+
+        <div style="margin-top: 20mm; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div style="width: 180px;">
+                <div style="border-bottom: 1px solid var(--border-clean); height: 5mm; margin-bottom: 5px;"></div>
+                <div class="metric-label" style="font-size: 5pt; letter-spacing: 1px;">Executive Sign-Off</div>
+            </div>
+            <div class="resolution-seal">
+                VERIFIED BY BUILDINTEL AI
+            </div>
+        </div>
+
+        {{ report_footer() }}
+    </div>
+</body>
+</html>
+
+
+
+

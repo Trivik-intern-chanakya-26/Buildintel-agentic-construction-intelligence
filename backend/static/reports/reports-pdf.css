@@ -1,0 +1,268 @@
+/* ISOLATED ENTERPRISE PDF STYLING SYSTEM */
+/* This file is strictly for PDF rendering and is completely independent of the frontend dashboard UI */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Manrope:wght@300;400;600;800&display=swap');
+
+:root {
+    --pdf-bg: #081028;
+    --pdf-accent: #6366f1;
+    --pdf-secondary: #8b5cf6;
+    --pdf-text: #f8fafc;
+    --pdf-text-muted: #94a3b8;
+    --pdf-border: rgba(99, 102, 241, 0.15);
+    --pdf-card-bg: rgba(255, 255, 255, 0.03);
+}
+
+@page {
+    size: letter;
+    margin: 0;
+}
+
+body.pdf-body {
+    background-color: var(--pdf-bg);
+    color: var(--pdf-text);
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+}
+
+.pdf-page {
+    width: 8.5in;
+    height: 11in;
+    padding: 0.6in;
+    box-sizing: border-box;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Isolated Header System */
+.pdf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--pdf-border);
+    margin-bottom: 40px;
+}
+
+.pdf-branding {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pdf-logo-box {
+    width: 14px;
+    height: 14px;
+    background: var(--pdf-accent);
+    border-radius: 4px;
+}
+
+.pdf-brand-text {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 800;
+    font-size: 15pt;
+    letter-spacing: -0.5px;
+}
+
+.pdf-report-label {
+    font-size: 10pt;
+    font-weight: 700;
+    color: var(--pdf-accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 8px;
+}
+
+.pdf-header-meta {
+    text-align: right;
+    font-size: 7.5pt;
+    color: var(--pdf-text-muted);
+    line-height: 1.6;
+}
+
+.pdf-meta-val {
+    color: var(--pdf-text);
+    font-weight: 700;
+}
+
+/* Strategic Title Section */
+.pdf-title-block {
+    text-align: center;
+    margin-bottom: 50px;
+}
+
+.pdf-main-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 34pt;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    margin: 0;
+    background: linear-gradient(135deg, #ffffff, var(--pdf-accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.pdf-sub-title {
+    font-size: 11pt;
+    color: var(--pdf-text-muted);
+    margin-top: 12px;
+}
+
+/* KPI Intelligence Grid */
+.pdf-section-wrapper {
+    margin-bottom: 40px;
+}
+
+.pdf-section-title {
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: var(--pdf-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pdf-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--pdf-border);
+}
+
+.pdf-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.pdf-kpi-card {
+    background: var(--pdf-card-bg);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pdf-kpi-label {
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: var(--pdf-text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.pdf-kpi-value {
+    font-size: 20pt;
+    font-weight: 800;
+    font-family: 'Manrope', sans-serif;
+    color: var(--pdf-text);
+}
+
+/* Executive Summary Intelligence */
+.pdf-summary-container {
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), transparent);
+    border-radius: 14px;
+    border-left: 3px solid var(--pdf-accent);
+    font-size: 11pt;
+    line-height: 1.7;
+    color: var(--pdf-text);
+}
+
+/* Visual Intelligence Suite */
+.pdf-charts-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.pdf-chart-item {
+    background: var(--pdf-card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pdf-chart-label {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: var(--pdf-text-muted);
+    margin-bottom: 15px;
+}
+
+.pdf-render-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+}
+
+/* Multi-Dimensional Analytics */
+.pdf-intel-grid {
+    display: grid;
+    gap: 32px;
+}
+
+.pdf-intel-header {
+    font-size: 13pt;
+    font-weight: 800;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.pdf-intel-content {
+    font-size: 10.5pt;
+    line-height: 1.6;
+    color: var(--pdf-text-muted);
+}
+
+/* Project Registry Table */
+.pdf-table-box {
+    margin-top: 12px;
+}
+
+.pdf-registry-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+}
+
+.pdf-registry-table th {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--pdf-accent);
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid var(--pdf-border);
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.pdf-registry-table td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    color: var(--pdf-text-muted);
+}
+
+.pdf-bold {
+    font-weight: 700;
+    color: var(--pdf-text);
+}
+
+/* Universal Footer */
+.pdf-footer {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--pdf-border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    color: var(--pdf-text-muted);
+}

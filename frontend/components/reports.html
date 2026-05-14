@@ -1,0 +1,74 @@
+<div class="reports-container p-10">
+    <!-- Premium Executive Command Center -->
+    <div class="intelligence-hero-executive">
+        <div class="hero-glow"></div>
+        <div class="hero-glass-border"></div>
+        
+        <div class="hero-content">
+            <div class="hero-meta">
+                <div class="classification-strip">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    <span>BOARDROOM CONFIDENTIAL | ENTERPRISE STRATEGIC INTELLIGENCE</span>
+                </div>
+                <span class="version-tag">SYSTEM v2.4.0-INTEL</span>
+            </div>
+
+            <div class="command-center-box">
+                <div class="box-header">
+                    <div class="brand-logotype">
+                        <div class="logo-icon">
+                            <div class="logo-grid"></div>
+                            <div class="logo-symbol">
+                                <span class="symbol-b">B</span>
+                                <span class="symbol-i">I</span>
+                            </div>
+                            <div class="logo-nodes"></div>
+                        </div>
+                        <span class="logo-text">BuildIntel <span class="brand-accent">AI</span></span>
+                    </div>
+
+
+                    <div class="system-status">
+                        <span class="status-dot"></span>
+                        LIVE TELEMETRY ACTIVE
+                    </div>
+                </div>
+
+                <div class="box-body">
+                    <h1>Executive Intelligence Dossier</h1>
+                    <p>Generate a comprehensive, boardroom-grade strategic audit. This document synchronizes real-time portfolio analytics, risk telemetry, and completion trajectories into a unified 7-page executive brief.</p>
+                    
+                    <div class="dossier-features">
+                        <div class="feature-tag"><i class="bi bi-check2-circle"></i> Portfolio Registry</div>
+                        <div class="feature-tag"><i class="bi bi-check2-circle"></i> KPI Analytics</div>
+                        <div class="feature-tag"><i class="bi bi-check2-circle"></i> Risk Audit</div>
+                        <div class="feature-tag"><i class="bi bi-check2-circle"></i> Forecast Models</div>
+                    </div>
+                </div>
+
+                <div class="box-actions">
+                    <button id="generateDossierBtn" class="btn-executive-primary">
+                        <div class="btn-inner">
+                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                            <span>Execute Strategic Dossier Audit</span>
+                        </div>
+                        <div class="btn-glow-effect"></div>
+                    </button>
+                    <div class="last-sync">
+                        LAST DATA INDEX: <span id="lastIndexDate">MAY 14, 2026 | 13:45</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="generationOverlay" class="gen-overlay">
+        <div class="gen-box">
+            <div class="gen-radar">
+                <div class="radar-sweep"></div>
+            </div>
+            <div id="genStatus" class="gen-title">Assembling Dossier</div>
+            <p class="gen-desc">Compiling enterprise strategic data...</p>
+        </div>
+    </div>
+</div>

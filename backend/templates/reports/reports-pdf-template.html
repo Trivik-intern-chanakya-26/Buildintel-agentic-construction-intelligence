@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Enterprise Intelligence Dossier | BuildIntel AI</title>
+    <link rel="stylesheet" href="{{ css_path }}">
+</head>
+<body class="pdf-body">
+
+    <!-- PAGE 01: STRATEGIC INTELLIGENCE -->
+    <div class="pdf-page">
+        <header class="pdf-header">
+            <div class="pdf-header-left">
+                <div class="pdf-branding">
+                    <div class="pdf-logo-box"></div>
+                    <div class="pdf-brand-text">BuildIntel AI</div>
+                </div>
+                <div class="pdf-report-label">Enterprise Intelligence Dossier</div>
+            </div>
+            <div class="pdf-header-meta">
+                <div>GENERATED: <span class="pdf-meta-val">{{ date }}</span></div>
+                <div>REPORT ID: <span class="pdf-meta-val">{{ report_id }}</span></div>
+                <div>AI CONFIDENCE: <span class="pdf-meta-val" style="color: #10b981;">{{ confidence }}%</span></div>
+            </div>
+        </header>
+
+        <section class="pdf-title-block">
+            <h1 class="pdf-main-title">{{ report_title }}</h1>
+            <p class="pdf-sub-title">AI-Powered Construction Portfolio Intelligence | Confidential Briefing</p>
+        </section>
+
+        {% if show_overview %}
+        <section class="pdf-section-wrapper">
+            <div class="pdf-section-title">01. Portfolio Intelligence Overview</div>
+            <div class="pdf-kpi-grid">
+                {% for kpi in kpis %}
+                <div class="pdf-kpi-card" style="border-left: 4px solid {{ kpi.color }};">
+                    <div class="pdf-kpi-label">{{ kpi.label }}</div>
+                    <div class="pdf-kpi-value">{{ kpi.value }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="pdf-section-wrapper">
+            <div class="pdf-section-title">02. Strategic Executive Summary</div>
+            <div class="pdf-summary-container">
+                {{ executive_summary }}
+            </div>
+        </section>
+
+        <section class="pdf-section-wrapper">
+            <div class="pdf-section-title">03. Visual Intelligence Analytics</div>
+            <div class="pdf-charts-container">
+                <div class="pdf-chart-item">
+                    <div class="pdf-chart-label">Portfolio Completion Distribution</div>
+                    <img src="data:image/png;base64,{{ chart_distribution }}" class="pdf-render-img">
+                </div>
+                <div class="pdf-chart-item">
+                    <div class="pdf-chart-label">Forecast Progress Trajectory</div>
+                    <img src="data:image/png;base64,{{ chart_velocity }}" class="pdf-render-img">
+                </div>
+            </div>
+        </section>
+
+        <footer class="pdf-footer">
+            <div>BuildIntel AI | Operational Intelligence Division</div>
+            <div>Confidential Executive Briefing | Page 01</div>
+        </footer>
+    </div>
+
+    <!-- PAGE 02: MULTI-DIMENSIONAL ANALYSIS -->
+    <div class="pdf-page">
+        <section class="pdf-section-wrapper">
+            <div class="pdf-section-title">04. AI Operational Intelligence Analysis</div>
+            <div class="pdf-intel-grid">
+                <div class="pdf-intel-item">
+                    <div class="pdf-intel-header" style="color: #ef4444;">Risk Exposure Analysis</div>
+                    <p class="pdf-intel-content">{{ risk_analysis }}</p>
+                </div>
+                
+                <div class="pdf-intel-item">
+                    <div class="pdf-intel-header" style="color: #f59e0b;">Forecast Timeline Assessment</div>
+                    <p class="pdf-intel-content">{{ forecast_analysis }}</p>
+                    <div class="pdf-kpi-grid" style="margin-top: 20px;">
+                        <div class="pdf-kpi-card">
+                            <div class="pdf-kpi-label">Optimistic Projection</div>
+                            <div class="pdf-kpi-value" style="font-size: 14pt;">{{ optimistic_days }} Days</div>
+                        </div>
+                        <div class="pdf-kpi-card">
+                            <div class="pdf-kpi-label">Baseline Timeline</div>
+                            <div class="pdf-kpi-value" style="font-size: 14pt;">{{ baseline_days }} Days</div>
+                        </div>
+                        <div class="pdf-kpi-card">
+                            <div class="pdf-kpi-label">Risk Exposure Delay</div>
+                            <div class="pdf-kpi-value" style="font-size: 14pt;">{{ risk_days }} Days</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pdf-intel-item">
+                    <div class="pdf-intel-header" style="color: #10b981;">Strategic Recommendations</div>
+                    <p class="pdf-intel-content">{{ strategic_recs }}</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="pdf-footer">
+            <div>BuildIntel AI | Operational Intelligence Division</div>
+            <div>Confidential Executive Briefing | Page 02</div>
+        </footer>
+    </div>
+
+    {% if show_projects %}
+    <!-- PAGE 03: ENTERPRISE PROJECT REGISTRY -->
+    <div class="pdf-page">
+        <section class="pdf-section-wrapper">
+            <div class="pdf-section-title">05. Enterprise Project Registry</div>
+            <div class="pdf-table-box">
+                <table class="pdf-registry-table">
+                    <thead>
+                        <tr>
+                            <th>Project Identifier</th>
+                            <th>Status</th>
+                            <th>Total MT</th>
+                            <th>Done MT</th>
+                            <th>Operational Health</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in projects %}
+                        <tr>
+                            <td class="pdf-bold">{{ project.name }}</td>
+                            <td>{{ project.status }}</td>
+                            <td>{{ project.tonnage }}</td>
+                            <td>{{ project.done }}</td>
+                            <td>{{ project.health }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="pdf-footer">
+            <div>BuildIntel AI | Enterprise Project Registry</div>
+            <div>Generated: {{ date }} | Page 03</div>
+        </footer>
+    </div>
+    {% endif %}
+
+</body>
+</html>

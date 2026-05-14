@@ -1,0 +1,529 @@
+<div id="analytics-view" class="analytics-container fade-in min-h-screen">
+    <!-- THEME-AWARE STYLES FOR PREMIUM UI -->
+    <style>
+        :root {
+            --analytics-bg: #f5f7fb;
+            --analytics-card-bg: #ffffff;
+            --analytics-text: #111827;
+            --analytics-text-muted: #6b7280;
+            --analytics-border: rgba(0,0,0,0.05);
+        }
+
+        [data-theme="dark"] {
+            --analytics-bg: #0c162d; 
+            --analytics-card-bg: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+            --analytics-text: #f8fafc;
+            --analytics-text-muted: #94a3b8;
+            --analytics-border: rgba(255, 255, 255, 0.08);
+            --analytics-accent: #6366f1;
+            --analytics-text-secondary: #cbd5e1;
+        }
+
+
+        .analytics-container {
+            background-color: var(--analytics-bg);
+            color: var(--analytics-text);
+            transition: background-color 0.3s ease;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 24px !important;
+            box-sizing: border-box;
+        }
+
+        .analytics-content-wrapper {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .summary-card {
+            background-color: var(--analytics-card-bg);
+            border-radius: 16px;
+            padding: 20px 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid var(--analytics-border);
+            border-left-style: solid;
+            border-left-width: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 120px;
+        }
+
+        .chart-card {
+            background: var(--analytics-card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            border: 1px solid var(--analytics-border);
+            border-left-style: solid;
+            border-left-width: 8px;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 400px;
+            min-height: 400px;
+        }
+
+        [data-theme="dark"] .summary-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        [data-theme="dark"] .analytics-text-p {
+            color: #cbd5e1 !important;
+        }
+
+
+        /* PREMIUM PILLS & BADGES - THEME AWARE */
+        .premium-pill {
+            background: rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            color: #1e293b;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        [data-theme="dark"] .premium-pill {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        .premium-pill:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+        
+        [data-theme="dark"] .premium-pill:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .premium-badge {
+            background: #f1f5f9;
+            color: #334155;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid #e2e8f0;
+        }
+
+        [data-theme="dark"] .premium-badge {
+            background: rgba(255, 255, 255, 0.12);
+            color: #FFFFFF;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+
+        /* LIGHT THEME GRAPH HEADERS HARDENING */
+        [data-theme="light"] .chart-card-header {
+            padding-bottom: 12px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(0,0,0,0.03);
+        }
+
+        [data-theme="dark"] .chart-title-badge {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            color: #f8fafc !important;
+        }
+
+        [data-theme="dark"] .chart-subtitle {
+            color: #94a3b8 !important;
+        }
+
+
+        [data-theme="light"] .chart-subtitle {
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            color: #6b7280 !important;
+            margin-top: 4px;
+        }
+
+        [data-theme="light"] .chart-card i {
+            opacity: 0.9 !important;
+            font-size: 1.1rem;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100% !important;
+            flex: 1; /* Stretch to fill remaining card space */
+            min-height: 0;
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+        }
+
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .filter-bar {
+            background-color: var(--analytics-card-bg);
+            border: 1px solid var(--analytics-border);
+            border-radius: 16px;
+        }
+
+        .filter-select {
+            background-color: var(--analytics-bg);
+            color: var(--analytics-text);
+            border: 1px solid var(--analytics-border);
+        }
+
+        .analytics-text-p {
+            color: #334155; /* Refined Slate for better readability */
+            font-size: 15px;
+            line-height: 1.8;
+            margin-top: 8px;
+        }
+
+
+        [data-theme="dark"] h1, 
+        [data-theme="dark"] h2, 
+        [data-theme="dark"] h3, 
+        [data-theme="dark"] h4 {
+            color: #FFFFFF !important;
+        }
+
+        /* DRILLDOWN SPECIFIC STYLES */
+        .drilldown-card {
+            background-color: var(--analytics-card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            border: 1px solid var(--analytics-border);
+        }
+
+        .insight-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px 24px;
+            background-color: var(--analytics-bg);
+            border-radius: 12px;
+            margin: 24px 0;
+            border: 1px solid var(--analytics-border);
+        }
+
+        .insight-item b {
+            color: var(--analytics-text);
+        }
+        
+        .insight-item span {
+            color: var(--analytics-text-muted);
+            margin-right: 8px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--analytics-border);
+        }
+
+        .drilldown-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .drilldown-table thead {
+            background-color: var(--analytics-bg);
+        }
+
+        .drilldown-table th {
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 700;
+            color: var(--analytics-text-muted);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        .drilldown-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--analytics-border);
+            color: var(--analytics-text-secondary, #475569);
+        }
+
+        [data-theme="dark"] .drilldown-table td {
+            color: #cbd5e1;
+        }
+
+        [data-theme="dark"] .drilldown-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .drilldown-table tr:last-child td {
+            border-bottom: none;
+        }
+
+
+        /* STICKY HEADER FIX */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            background: var(--analytics-card-bg);
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        /* STATUS BADGES - THEME AWARE */
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            display: inline-block;
+            border: 1px solid transparent;
+        }
+
+        /* Light Mode Badges */
+        .status-badge.completed { background: #ecfdf5; color: #065f46; }
+        .status-badge.ongoing   { background: #eff6ff; color: #1e40af; }
+        .status-badge.delayed   { background: #fffbeb; color: #92400e; }
+        .status-badge.yet       { background: #fef2f2; color: #991b1b; }
+
+        /* Dark Mode Badges - High Contrast Hardening */
+        [data-theme="dark"] .status-badge.completed { 
+            background: rgba(34,197,94,0.18); 
+            color: #bbf7d0; 
+            border: 1px solid rgba(34,197,94,0.35); 
+        }
+        [data-theme="dark"] .status-badge.ongoing { 
+            background: rgba(59,130,246,0.18); 
+            color: #bfdbfe; 
+            border: 1px solid rgba(59,130,246,0.35); 
+        }
+        [data-theme="dark"] .status-badge.delayed { 
+            background: rgba(245,158,11,0.18); 
+            color: #fef3c7; 
+            border: 1px solid rgba(245,158,11,0.35); 
+        }
+        [data-theme="dark"] .status-badge.yet { 
+            background: rgba(239,68,68,0.18); 
+            color: #fecaca; 
+            border: 1px solid rgba(239,68,68,0.35); 
+        }
+
+        /* Drilldown Project Count Pill */
+        #drilldown-table-count {
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] #drilldown-table-count {
+            background: rgba(255,255,255,0.08) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid rgba(255,255,255,0.12) !important;
+            box-shadow: none;
+        }
+
+        .table-scroll {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+    </style>
+
+    <div class="analytics-content-wrapper w-full">
+        <!-- MAIN ANALYTICS VIEW -->
+        <div id="analytics-main-view" class="w-full">
+            <div class="mb-8">
+                <h1 class="text-3xl font-extrabold tracking-tight" style="color: var(--analytics-text)">Project Analytics</h1>
+                <p class="text-lg mt-1" style="color: var(--analytics-text-muted)">Understand project performance & portfolio health</p>
+            </div>
+
+            <!-- FILTER BAR -->
+            <div class="filter-bar flex flex-wrap gap-4 p-4 shadow-sm items-center mb-8 w-full">
+                <select id="analyticsStatusFilter" class="filter-select px-4 py-2.5 rounded-xl text-sm outline-none cursor-pointer flex-1">
+                    <option value="All">All Statuses</option>
+                </select>
+                <select id="analyticsLocationFilter" class="filter-select px-4 py-2.5 rounded-xl text-sm outline-none cursor-pointer flex-1">
+                    <option value="All">All Locations</option>
+                </select>
+                <select id="analyticsYearFilter" class="filter-select px-4 py-2.5 rounded-xl text-sm outline-none cursor-pointer flex-1">
+                    <option value="All">All Years</option>
+                </select>
+                <button id="resetAnalyticsFilters" class="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-500/20">
+                    Reset
+                </button>
+            </div>
+
+            <!-- TOP SUMMARY -->
+            <div id="analytics-summary-box" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 w-full">
+                <div class="summary-card" style="border-left-color: #6366f1;">
+                    <h4 class="font-bold flex items-center gap-2">⚡ Top Insights</h4>
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Most Active Status</span><b id="insight-most-active">-</b></div>
+                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Highest Workload</span><b id="insight-highest-workload">-</b></div>
+                        <div class="flex justify-between py-1"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Critical Location</span><b id="insight-critical-loc">-</b></div>
+                    </div>
+                </div>
+                <div class="summary-card" style="border-left-color: #10b981;">
+                    <h4 class="font-bold flex items-center gap-2">📊 Quick Stats</h4>
+                    <div class="space-y-0.5">
+                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Total Projects</span><b id="stat-total-selected">0</b></div>
+                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Avg Completion</span><b id="stat-avg-completion">0%</b></div>
+                        <div class="flex justify-between py-1"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Total Tonnage</span><b id="stat-total-tonnage">0 MT</b></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHART GRID -->
+            <div id="analytics-main-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12 w-full">
+                <div class="chart-card" style="border-left-color: #3b82f6; cursor: pointer;" onclick="Analytics.openDrilldownView('status', 'Project Status Distribution')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="chart-title-badge">Project Status Distribution</div>
+                        <i class="bi bi-pie-chart text-[#3b82f6]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="statusDonutChart"></canvas></div>
+                </div>
+                <div class="chart-card" style="border-left-color: #8b5cf6; cursor: pointer;" onclick="Analytics.openDrilldownView('sCurve', 'Project S-Curve (Progress)')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="chart-title-badge">Project S-Curve (Progress)</div>
+                        <i class="bi bi-graph-up text-[#8b5cf6]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="sCurveChart"></canvas></div>
+                </div>
+                <div class="chart-card" style="border-left-color: #f59e0b; cursor: pointer;" onclick="Analytics.openDrilldownView('plannedActual', 'Planned vs Actual Comparison')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Planned vs Actual Comparison</div>
+                            <div class="chart-subtitle">Execution progress across highest workload projects</div>
+                        </div>
+                        <i class="bi bi-bar-chart text-[#f59e0b]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="performanceBarChart"></canvas></div>
+                </div>
+                <div class="chart-card" style="border-left-color: #ec4899; cursor: pointer;" onclick="Analytics.openDrilldownView('locations', 'Top Project Locations')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="chart-title-badge">Top Locations</div>
+                        <i class="bi bi-geo-alt text-[#ec4899]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="locationVerticalChart"></canvas></div>
+                </div>
+                <div class="chart-card" style="border-left-color: #06b6d4; cursor: pointer;" onclick="Analytics.openDrilldownView('pareto', 'Critical Workload Concentration')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Critical Workload Concentration</div>
+                            <div class="chart-subtitle">Projects contributing most to pending execution workload</div>
+                        </div>
+                        <i class="bi bi-graph-up-arrow text-[#06b6d4]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="paretoChart"></canvas></div>
+                </div>
+                <div class="chart-card" style="border-left-color: #f97316; cursor: pointer;" onclick="Analytics.openDrilldownView('remaining', 'Critical Delay Impact Analysis')">
+                    <div class="chart-card-header flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Critical Delay Impact Analysis</div>
+                            <div class="chart-subtitle">Projects requiring immediate management attention</div>
+                        </div>
+                        <i class="bi bi-exclamation-octagon text-[#f97316]"></i>
+                    </div>
+                    <div class="chart-wrapper"><canvas id="workloadHorizontalChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW UNIFIED DRILLDOWN VIEW -->
+        <div id="analytics-drilldown-unified-view" style="display:none;" class="py-8">
+            <button id="drilldown-back-btn" class="flex items-center gap-2 text-sm text-gray-500 hover:text-black mb-6 font-bold transition-colors" onclick="Analytics.closeDrilldownView()">
+                ← Back to Analytics
+            </button>
+
+            <div class="drilldown-card">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 id="drilldown-title" class="text-2xl font-bold mb-1">Drilldown Analysis</h2>
+                        <p id="drilldown-subtitle" class="text-sm text-gray-500 font-medium">Focused intelligence overview</p>
+                    </div>
+                    <button id="drilldown-intel-reset-btn" class="hidden flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-bold transition-all" onclick="Analytics.resetDrilldownIntelligence()">
+                        ← Back to Intelligence Overview
+                    </button>
+                </div>
+
+                <!-- CHART CONTAINER -->
+                <div id="drilldown-chart-container" class="w-full h-[500px] mb-12">
+                    <canvas id="drilldownMainChartCanvas"></canvas>
+                </div>
+
+                <!-- LAYER 1: EXECUTIVE INTELLIGENCE (Initially Shown) -->
+                <div id="drilldown-intelligence-section" class="space-y-8 animate-fade-in">
+                    
+                    <!-- EXECUTIVE INTELLIGENCE PANEL -->
+                    <div class="bg-white dark:bg-gray-800 p-10 rounded-3xl shadow-sm border-l-8 border-blue-600 dark:border-blue-500 card-shadow">
+                        <!-- 1. TITLE -->
+                        <div class="mb-6">
+                            <h3 id="dd-intel-title" class="dd-intel-title text-2xl font-bold text-slate-900 dark:text-white inline-block border-b-4 border-blue-100 dark:border-blue-900/30 pb-1">Portfolio Health Intelligence</h3>
+                        </div>
+                        
+                        <!-- 2. FULL INSIGHT PARAGRAPH -->
+                        <div class="mb-8">
+                            <p id="dd-intel-summary" class="analytics-text-p text-slate-700 dark:text-white leading-relaxed text-lg max-w-5xl">
+                                Analyzing portfolio execution trends and performance metrics across high-tonnage strategic projects.
+                            </p>
+                        </div>
+
+                        
+                        <!-- 3. SMART METRICS CHIPS ROW -->
+                        <div id="dd-smart-chips" class="flex flex-wrap gap-4 mb-8">
+                            <!-- Dynamic Chips -->
+                        </div>
+                        
+                        <!-- 4. INTELLIGENCE TAGS -->
+                        <div id="dd-intel-trends" class="flex flex-wrap gap-2 pt-4 border-t border-gray-100 dark:border-gray-700/50">
+                            <!-- Dynamic Badges -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LAYER 2: FILTERED TABLE (Initially Hidden) -->
+                <div id="drilldown-table-section" class="mt-12 hidden animate-fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 id="drilldown-table-title" class="text-xl font-bold text-gray-800 dark:text-white">Project Details</h3>
+                        <span id="drilldown-table-count" class="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-bold">0 Projects</span>
+                    </div>
+                    
+                    <div class="table-container table-scroll">
+                        <table class="drilldown-table">
+                            <thead class="sticky-header">
+                                <tr>
+                                    <th>Project Name</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Tonnage</th>
+                                    <th>Done</th>
+                                    <th>Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="drilldown-table-body">
+                                <!-- Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</div>

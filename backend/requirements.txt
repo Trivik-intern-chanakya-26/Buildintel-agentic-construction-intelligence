@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pandas
+python-multipart
+openpyxl
+requests
+matplotlib
+playwright
+jinja2

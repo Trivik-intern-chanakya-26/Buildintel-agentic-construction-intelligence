@@ -1,0 +1,437 @@
+<div id="drilldown-view" class="fade-in">
+    <!-- Selection Section -->
+    <div class="card glass selection-bar accent-info">
+        <button class="nav-item" style="border: none; background: transparent; cursor: pointer; color: var(--primary); font-weight: 600; display: flex; align-items: center; gap: 8px; margin-right: 1.5rem;" onclick="document.querySelector('[data-view=\'dashboard\']').click()">
+            <i class="bi bi-arrow-left"></i>
+            Back
+        </button>
+        <label for="dd-project-selector"><i class="bi bi-folder2-open"></i> Select Project:</label>
+        <select id="dd-project-selector" class="dd-select">
+            <option value="">Loading Projects...</option>
+        </select>
+    </div>
+
+
+    <!-- Main Report Content (Capture for PDF) -->
+    <div id="drilldown-report-content" class="hidden">
+
+        <!-- Executive Header -->
+        <div class="card glass report-header accent-info">
+            <div class="header-main">
+                <h1 id="dd-project-name">Project Name</h1>
+                <div class="header-stats">
+                    <div class="h-stat"><i class="bi bi-geo-alt"></i> <span id="dd-location">-</span></div>
+                    <div class="h-stat" id="dd-status-badge">Status</div>
+                    <div class="h-stat" id="dd-risk-badge">Risk</div>
+                </div>
+            </div>
+            <div class="header-metrics">
+                <div class="m-box">
+                    <span class="m-label">Total BOQ</span>
+                    <span class="m-val" id="dd-total-tonnage">-</span>
+                </div>
+                <div class="m-box">
+                    <span class="m-label">Prod. Done</span>
+                    <span class="m-val" id="dd-production-done">-</span>
+                </div>
+                <div class="m-box">
+                    <span class="m-label">Balance</span>
+                    <span class="m-val" id="dd-balance">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="kpi-container">
+            <div class="kpi-card glass accent-success">
+                <span class="kpi-label">Completion %</span>
+                <span class="kpi-value" id="dd-kpi-completion">-</span>
+            </div>
+            <div class="kpi-card glass accent-warning">
+                <span class="kpi-label">Remaining Work</span>
+                <span class="kpi-value" id="dd-kpi-remaining">-</span>
+            </div>
+            <div class="kpi-card glass accent-risk">
+                <span class="kpi-label">Risk Level</span>
+                <span class="kpi-value" id="dd-kpi-risk">-</span>
+            </div>
+            <div class="kpi-card glass accent-info">
+                <span class="kpi-label">Efficiency Score</span>
+                <span class="kpi-value" id="dd-kpi-efficiency">-</span>
+            </div>
+        </div>
+
+        <!-- Strict 2x2 Graph Grid (Requirement 1 & 2) -->
+        <div class="drilldown-graphs">
+            <div class="drilldown-graph-card accent-info">
+                <div class="chart-context">
+                    <h4>Project Progress vs Planned Timeline</h4>
+                    <p>Tracking actual execution against baseline schedule to identify delays or acceleration</p>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="dd-sCurveChart"></canvas>
+                </div>
+            </div>
+            <div class="drilldown-graph-card accent-success">
+                <div class="chart-context">
+                    <h4>Work Completion Breakdown</h4>
+                    <p>Comparison of completed work versus remaining workload for current project</p>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="dd-barChart"></canvas>
+                </div>
+            </div>
+            <div class="drilldown-graph-card accent-ai">
+                <div class="chart-context">
+                    <h4>Work Completion Ratio</h4>
+                    <p>Percentage distribution of completed and remaining project workload</p>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="dd-donutChart"></canvas>
+                </div>
+            </div>
+            <div class="drilldown-graph-card accent-warning">
+                <div class="chart-context">
+                    <h4>Remaining Workload Distribution</h4>
+                    <p>Amount of work pending across project execution phases</p>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="dd-comparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategic Intelligence Report (Refined Vertical Flow) -->
+        <div class="intel-report accent-ai card glass">
+            <h3>Strategic Intelligence Report</h3>
+
+            <div class="report-section">
+                <h4>Top Critical Risks</h4>
+                <ul id="dd-risks-list"></ul>
+            </div>
+
+            <div class="report-section">
+                <h4>Mitigation Actions</h4>
+                <ul id="dd-actions-list"></ul>
+            </div>
+
+            <div class="report-section">
+                <h4>Executive Summary</h4>
+                <p id="dd-executive-summary"></p>
+            </div>
+
+            <button id="download-report-btn">Download Full Report</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .selection-bar {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .dd-select {
+        padding: 0.8rem 1.5rem;
+        border-radius: 8px;
+        background: var(--border-color);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        font-weight: 500;
+        min-width: 300px;
+    }
+
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        padding: 2.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .header-main h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        color: var(--text-primary);
+    }
+
+    .header-stats {
+        display: flex;
+        gap: 1.5rem;
+        align-items: center;
+    }
+
+    .h-stat {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .header-metrics {
+        display: flex;
+        gap: 2.5rem;
+    }
+
+    .m-box {
+        text-align: right;
+    }
+
+    .m-label {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .m-val {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    /* Requirement 1: Strict Graph Layout */
+    .drilldown-graphs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .drilldown-graph-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-radius: 16px;
+        padding: 24px;
+        height: 400px;
+        /* Increased to fit text */
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
+        transition: all 0.25s ease;
+    }
+
+    .drilldown-graph-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary);
+    }
+
+    .chart-context {
+        margin-bottom: 20px;
+    }
+
+    .chart-context h4 {
+        color: var(--text-primary);
+        margin: 0 0 6px 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .chart-context p {
+        color: var(--text-secondary);
+        margin: 0;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+
+    .canvas-wrapper {
+        flex: 1;
+        position: relative;
+        width: 100%;
+        min-height: 0;
+    }
+
+    .drilldown-graph-card canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .intel-report {
+        background: var(--card-bg);
+        padding: 24px;
+        border-radius: 12px;
+        margin-top: 20px;
+        border: 1px solid var(--border-color);
+    }
+
+    .intel-report h3 {
+        color: var(--text-primary);
+        margin-bottom: 24px;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .intel-report h3::before {
+        content: '\F53F';
+        /* bi-shield-check */
+        font-family: 'bootstrap-icons';
+        color: #6366f1;
+        font-size: 1.4rem;
+        text-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        margin-right: 4px;
+    }
+
+    .report-section {
+        margin-bottom: 25px;
+        padding-top: 8px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .report-section:last-of-type {
+        border-bottom: none;
+    }
+
+    .report-section h4 {
+        color: #6366f1;
+        margin-bottom: 12px;
+        margin-top: 28px;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .report-section ul {
+        padding-left: 20px;
+        margin: 0;
+    }
+
+    .report-section li {
+        margin-bottom: 12px;
+        line-height: 1.9;
+        font-weight: 500;
+        color: #374151;
+        font-size: 16px;
+        max-width: 92%;
+    }
+
+    [data-theme="dark"] .report-section li,
+    [data-theme="dark"] #dd-executive-summary {
+        color: rgba(255, 255, 255, 0.85) !important;
+    }
+
+    #dd-executive-summary {
+        line-height: 1.9;
+        color: #374151;
+        font-size: 16px;
+        font-weight: 500;
+        max-width: 92%;
+    }
+
+    #download-report-btn {
+        margin-top: 10px;
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(90deg, #6c7cff, #8b9cff);
+        border: none;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    #download-report-btn::before {
+        content: '\F382';
+        /* bi-file-earmark-pdf */
+        font-family: 'bootstrap-icons';
+    }
+
+    #download-report-btn:hover {
+        opacity: 0.9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(108, 124, 255, 0.3);
+    }
+
+    .placeholder-state {
+        text-align: center;
+        padding: 5rem;
+        color: var(--text-muted);
+    }
+
+    .placeholder-state i {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        display: block;
+        opacity: 0.3;
+    }
+
+    .ai-insights-container {
+        padding: 2rem;
+        border-left: 4px solid var(--primary);
+    }
+
+    .ai-text {
+        font-size: 1.1rem;
+        line-height: 1.5;
+        color: var(--text-main);
+    }
+
+    .ai-list {
+        list-style: none;
+        padding: 0;
+        margin-top: 10px;
+    }
+
+    .ai-list li {
+        margin-bottom: 8px;
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ai-list li::before {
+        content: '→';
+        color: var(--primary);
+        font-weight: bold;
+    }
+
+    .insight-tier h5 {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        color: var(--primary);
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+    }
+
+
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+
+        #drilldown-report-content,
+        #drilldown-report-content * {
+            visibility: visible;
+        }
+
+        #drilldown-report-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+    }
+</style>
