@@ -136,64 +136,60 @@ pip install -r requirements.txt
 playwright install chromium
 ```
 
----
-
 ## 🚀 Step-by-Step Execution Guide
 
-Follow these exact steps to launch the BuildIntel AI platform in your local environment:
-
-### **Step 1: Environment Preparation**
-Open your terminal and ensure your virtual environment is active.
-```bash
-# Activate the environment
-.\venv\Scripts\activate
-```
-
-### **Step 2: Initialize the Backend API**
-The backend handles all data processing, AI analysis, and PDF generation.
-```bash
-# Navigate to project root and run
-uvicorn backend.main:app --reload
-```
-*   **Verification**: Open `http://localhost:8000/docs` to see the interactive API documentation.
-
-### **Step 3: Launch the User Interface (Frontend)**
-Open a **new terminal tab** to host the web interface.
-```bash
-# Navigate to frontend and serve
-cd frontend
-python -m http.server 3000
-```
-*   **Verification**: The dashboard is now accessible at `http://localhost:3000`.
+There are two primary ways to run the BuildIntel AI platform. Choose the one that fits your workflow:
 
 ---
 
-## 💻 Local Development with VS Code
+### **Option 1: Standard Terminal (Recommended)**
 
-For a seamless development experience in **VS Code**, follow these steps:
+> [!TIP]
+> **1. Environment Activation**
+> Open your terminal in the project root:
+> ```powershell
+> cd Build_Intel-Ai.2.0
+> .\venv\Scripts\activate
+> ```
 
-1.  **Launch VS Code**: Open the `buildintel-ai` root folder in VS Code.
-2.  **Integrated Terminal**: Open the terminal (`Ctrl` + `~` or `` ` ``).
-3.  **Environment Activation**:
-    Ensure your virtual environment is active in the VS Code terminal:
-    ```powershell
-    # Windows
-    .\venv\Scripts\activate
-    ```
-4.  **Terminal 1: Backend Execution (API)**:
-    Keep this terminal running to monitor API logs. The service will be available at `http://localhost:8000`.
-    ```bash
-    uvicorn backend.main:app --reload
-    ```
-5.  **Terminal 2: Frontend Serving (UI)**:
-    Split the terminal or open a new tab and run. This hosts the interface at `http://localhost:3000`.
-    ```bash
-    cd frontend
-    python -m http.server 3000
-    ```
-6.  **Extensions (Recommended)**:
-    *   **Python**: For IntelliSense and debugging.
-    *   **Live Server**: Alternative to `http.server` for automatic browser refreshing.
+> [!NOTE]
+> **2. First-Time Setup** (Only if you haven't installed yet)
+> ```bash
+> cd buildintel-ai
+> pip install -r requirements.txt
+> playwright install chromium
+> ```
+
+> [!IMPORTANT]
+> **3. Launch the Server**
+> You **must** run this command from the `backend` directory:
+> ```powershell
+> cd backend
+> python -m uvicorn main:app --reload --port 8001
+> ```
+
+---
+
+### **Option 2: VS Code Integrated Workflow**
+
+> [!TIP]
+> **1. Open Project**
+> Open the `Build_Intel-Ai.2.0` folder in VS Code.
+
+> [!NOTE]
+> **2. Run via Integrated Terminal**
+> Open the terminal (`Ctrl + ~`) and run:
+> ```powershell
+> .\venv\Scripts\activate
+> cd buildintel-ai/backend
+> python -m uvicorn main:app --reload --port 8001
+> ```
+
+---
+
+> [!CAUTION]
+> **Access the App:** Once the server is running, open your browser at:
+> **[http://localhost:8001](http://localhost:8001)**
 
 ---
 
