@@ -1,70 +1,215 @@
 /**
  * CORE INITIALIZATION
  */
-window.appState = {};
+window.appState = {
+    processedData: null,
+    kpiData: null,
+    lastAIResponse: null
+};
 
 /**
- * GLOBAL HELPERS
+ * GLOBAL DATA MANAGER (Source of Truth)
+ * Centralizes state across all views to prevent desync and lag.
  */
-/**
- * GLOBAL ENGINE STATE (MANDATORY PER REQUIREMENTS)
- */
-window.dashboardReady = false;
-window.datasetValid = false;
-window.currentView = "onboarding";
+window.DataManager = {
+    isDatasetValid() {
+        try {
+            const raw = localStorage.getItem("dataset");
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            return data && Array.isArray(data.rows) && data.rows.length > 0;
+        } catch (e) { return false; }
+    },
 
-window.isDatasetValid = function() {
-    try {
-        const raw = localStorage.getItem("dataset");
-        if (!raw) return false;
-        const data = JSON.parse(raw);
-        return data && Array.isArray(data.rows) && data.rows.length > 0;
-    } catch (e) { return false; }
+    _datasetPromise: null,
+    async getDataset(forceRefresh = false) {
+        if (window.appState.processedData && !forceRefresh) return window.appState.processedData;
+        if (this._datasetPromise && !forceRefresh) return this._datasetPromise;
+
+        this._datasetPromise = (async () => {
+            const cached = localStorage.getItem("dataset");
+            if (cached && !forceRefresh) {
+                try {
+                    const data = JSON.parse(cached);
+                    if (data && data.rows && data.rows.length > 0) {
+                        window.appState.processedData = data;
+                        return data;
+                    }
+                } catch (e) { console.warn("Cache parse failed."); }
+            }
+
+            try {
+                const data = await Api.getProcessedData();
+                if (data && data.rows) {
+                    this.saveDataset(data);
+                    return data;
+                }
+            } catch (e) { console.error("DataManager fetch failed:", e); }
+            return null;
+        })();
+
+        return this._datasetPromise;
+    },
+
+    saveDataset(data) {
+        if (!data) return;
+        localStorage.setItem("dataset", JSON.stringify(data));
+        window.appState.processedData = data;
+        window.datasetValid = true;
+        window.dashboardReady = true;
+        this._datasetPromise = Promise.resolve(data);
+    },
+
+    _kpiPromise: null,
+    async getKPIs(forceRefresh = false) {
+        if (window.appState.kpiData && !forceRefresh) return window.appState.kpiData;
+        if (this._kpiPromise && !forceRefresh) return this._kpiPromise;
+
+        this._kpiPromise = (async () => {
+            try {
+                const data = await Api.getKPIData();
+                if (data && data.total_projects > 0) {
+                    window.appState.kpiData = data;
+                    return data;
+                }
+            } catch (e) { console.error("KPI fetch failed:", e); }
+
+            if (window.appState.processedData) {
+                return this.calculateKPIsLocally(window.appState.processedData);
+            }
+            return null;
+        })();
+
+        return this._kpiPromise;
+    },
+
+    calculateKPIsLocally(data) {
+        const rows = data.rows || [];
+        const kpis = {
+            total_projects: rows.length,
+            completed: 0, ongoing: 0, yet_to_start: 0, delayed: 0,
+            total_planned_tonnage: 0, production_done: 0, remaining_workload: 0,
+            completion_rate: 0, health_index: 0, high_risk: 0
+        };
+
+        rows.forEach(r => {
+            const status = (r.status || "").toLowerCase();
+            if (status.includes("complete")) kpis.completed++;
+            else if (status.includes("ongoing") || status.includes("progres")) kpis.ongoing++;
+            else if (status.includes("delay") || status.includes("risk") || status.includes("hold")) kpis.delayed++;
+            else if (status.includes("yet") || status.includes("start")) kpis.yet_to_start++;
+
+            kpis.total_planned_tonnage += Number(r.total_tonnage || 0);
+            kpis.production_done += Number(r.production_done || 0);
+            kpis.remaining_workload += Number(r.balance || 0);
+            
+            if (status.includes("delay") && Number(r.balance) > (Number(r.total_tonnage) * 0.5)) kpis.high_risk++;
+        });
+
+        kpis.completion_rate = kpis.total_planned_tonnage > 0 ? (kpis.production_done / kpis.total_planned_tonnage * 100).toFixed(1) : 0;
+        window.appState.kpiData = kpis;
+        return kpis;
+    }
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-    console.log("⚡ [Boot] BuildIntel AI initialization started...");
+    console.log("⚡ [Boot] BuildIntel AI performance boot started...");
     
-    // Sync initial state
-    window.datasetValid = window.isDatasetValid();
+    // 1. IMMEDIATE THEME HYDRATION (PREVENT FLICKER)
+    ThemeManager.applySavedTheme();
+    
+    // 2. PARALLEL COMPONENT PRE-FETCHING
+    const headerPromise = UI.loadComponent('header-target', 'components/header.html');
+    
+    // 3. FAST-PATH DATA HYDRATION
+    window.datasetValid = window.DataManager.isDatasetValid();
     window.dashboardReady = window.datasetValid && (sessionStorage.getItem("appInitialized") === "true");
     
+    // Trigger background data warming
+    if (window.datasetValid) {
+        window.DataManager.getDataset(); // Non-blocking
+        window.DataManager.getKPIs();     // Non-blocking
+    }
+    
     try {
-        ThemeManager.applySavedTheme();
-        await UI.loadComponent('header-target', 'components/header.html');
+        // 4. ROUTE SELECTION
+        window.currentView = window.dashboardReady 
+            ? (sessionStorage.getItem("activeView") || "dashboard") 
+            : "onboarding";
 
-        // DIRECT ROUTING: Load the correct component immediately to prevent flicker
+        // 5. PARALLEL VIEW LOADING
+        const viewPromise = UI.loadComponent('view-target', `components/${window.currentView}.html`);
+        
+        // Wait for both critical components to load
+        await Promise.all([headerPromise, viewPromise]);
+
+        // 6. ASYNC CONTROLLER INITIALIZATION
         if (window.dashboardReady) {
-            console.log("🎯 [Boot] Dashboard Ready. Direct Entry.");
-            window.currentView = sessionStorage.getItem("activeView") || "dashboard";
-            await UI.loadComponent('view-target', `components/${window.currentView}.html`);
-            if (window.currentView === 'dashboard') await Dashboard.init();
+            console.log(`🎯 [Boot] Direct Entry: ${window.currentView}`);
+            
+            // Map views to controllers
+            const controllers = {
+                'dashboard': typeof Dashboard !== 'undefined' ? Dashboard : null,
+                'analytics': typeof Analytics !== 'undefined' ? Analytics : null,
+                'drilldown': typeof Drilldown !== 'undefined' ? Drilldown : null,
+                'risk': typeof Risk !== 'undefined' ? Risk : null,
+                'insights': typeof Insights !== 'undefined' ? Insights : null,
+                'forecast': typeof Forecast !== 'undefined' ? Forecast : null
+            };
+
+            const activeCtrl = controllers[window.currentView];
+            if (activeCtrl && typeof activeCtrl.init === 'function') {
+                requestAnimationFrame(() => {
+                    activeCtrl.init().catch(e => console.error("Init Error:", e));
+                    // Always init KPI Master if on dashboard or dashboard components are present
+                    if (typeof initKPI === 'function') initKPI();
+                });
+            }
         } else {
-            console.log("📂 [Boot] Entry Gate: Onboarding Required.");
-            window.currentView = "onboarding";
-            await UI.loadComponent('view-target', 'components/onboarding.html');
+            console.log("📂 [Boot] Onboarding mode active.");
             setupOnboardingListeners();
         }
 
+        // 7. DEFERRED NON-CRITICAL SETUP
+        setTimeout(() => {
+            setupNavigation();
+            setupToggles();
+            ThemeManager.init();
+            setupStickyHeader();
+            setupModalListeners(); // Consolidated listeners
+            console.log("✅ [Boot] Performance optimization complete.");
+        }, 100);
 
-
-        // Setup Navigation Groups
-        setupNavigation();
-
-        // Setup Toggles
-        setupToggles();
-
-        // Initialize Theme Toggle Logic
-        ThemeManager.init();
-
-        // Setup Sticky Header Effect
-        setupStickyHeader();
-        
-        console.log("✅ [Boot] System ready.");
     } catch (err) {
-        console.error("❌ [Boot] System failure during initialization:", err);
+        console.error("❌ [Boot] Critical failure:", err);
     }
 });
+
+/**
+ * CONSOLIDATED MODAL LISTENERS
+ */
+function setupModalListeners() {
+    // KPI Modal listeners
+    const modalClose = document.getElementById("modalClose");
+    const globalModal = document.getElementById("globalModal");
+    if (modalClose) modalClose.onclick = () => { if (window.Modal) window.Modal.close(); if (window.SafeModal) window.SafeModal.close(); };
+    if (globalModal) globalModal.onclick = (e) => { if (e.target.id === "globalModal") { if (window.Modal) window.Modal.close(); if (window.SafeModal) window.SafeModal.close(); }};
+
+    // Chart Modal listeners
+    const chartClose = document.getElementById("closeChartModal");
+    const chartOverlay = document.querySelector(".chart-modal-overlay");
+    if (chartClose) chartClose.onclick = () => { if (typeof closeChartModal === 'function') closeChartModal(); };
+    if (chartOverlay) chartOverlay.onclick = () => { if (typeof closeChartModal === 'function') closeChartModal(); };
+
+    // ESC key listener for all modals
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (typeof closeChartModal === 'function') closeChartModal();
+            if (window.SafeModal) window.SafeModal.close();
+            if (window.Modal) window.Modal.close();
+        }
+    });
+}
 
 function setupOnboardingListeners() {
     const btn = document.getElementById('onboarding-initialize-btn');
@@ -72,7 +217,7 @@ function setupOnboardingListeners() {
     if (!btn || !input) return;
 
     btn.onclick = async () => {
-        if (window.isDatasetValid()) {
+        if (window.DataManager.isDatasetValid()) {
             console.log("📊 [Onboarding] Data exists. Entering Dashboard.");
             sessionStorage.setItem("appInitialized", "true");
             await UI.loadComponent('view-target', 'components/dashboard.html');
@@ -313,23 +458,6 @@ function closeChartModal() {
     }
 }
 
-// Global listeners for modal closure
-document.addEventListener("DOMContentLoaded", () => {
-    const closeBtn = document.getElementById("closeChartModal");
-    const overlay = document.querySelector(".chart-modal-overlay");
-
-    if (closeBtn) closeBtn.onclick = closeChartModal;
-    if (overlay) overlay.onclick = closeChartModal;
-
-    // ESC key listener
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            closeChartModal();
-            SafeModal.close();
-        }
-    });
-});
-
 /**
  * SAFE GLOBAL MODAL CONTROLLER (KPI/CHART)
  * Non-intrusive implementation
@@ -383,19 +511,6 @@ window.Modal = {
     }
 };
 
-// Initialize Modal Close Listeners
-document.addEventListener("DOMContentLoaded", () => {
-    const closeBtn = document.getElementById("modalClose");
-    const modalOverlay = document.getElementById("globalModal");
-
-    if (closeBtn) closeBtn.onclick = () => window.Modal.close();
-    if (modalOverlay) {
-        modalOverlay.onclick = (e) => {
-            if (e.target.id === "globalModal") window.Modal.close();
-        };
-    }
-});
-
 // Global Event Delegation (Non-destructive)
 document.addEventListener("click", function(e) {
     // 1. Check KPI cards
@@ -416,18 +531,5 @@ document.addEventListener("click", function(e) {
             SafeModal.openWithClone(chart);
             return;
         }
-    }
-});
-
-// Modal Cleanup Listeners
-document.addEventListener("DOMContentLoaded", () => {
-    const closeBtn = document.getElementById("modalClose");
-    const modalOverlay = document.getElementById("globalModal");
-
-    if (closeBtn) closeBtn.onclick = () => SafeModal.close();
-    if (modalOverlay) {
-        modalOverlay.onclick = (e) => {
-            if (e.target.id === "globalModal") SafeModal.close();
-        };
     }
 });

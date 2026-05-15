@@ -1,14 +1,15 @@
 const Forecast = {
     charts: {},
 
-    init() {
-        console.log("[Forecast] Initializing...");
-        if (!window.appState || !window.appState.processedData || !window.appState.processedData.rows) {
+    async init() {
+        console.log("[Forecast] Initializing intelligence suite...");
+        const dataRes = await window.DataManager.getDataset();
+        if (!dataRes || !dataRes.rows || dataRes.rows.length === 0) {
             UI.showNotification("Please upload a dataset first", "info");
             return;
         }
 
-        const data = window.appState.processedData.rows;
+        const data = dataRes.rows;
         const analysis = this.analyzeForecast(data);
         
         // Render Summary FIRST to ensure visibility
@@ -23,7 +24,7 @@ const Forecast = {
         // Rule #5: Force re-render on theme change
         if (!this.themeListenerAdded) {
             window.addEventListener('themeChanged', () => {
-                if (window.appState.processedData) this.init();
+                this.init();
             });
             const canvasT = document.getElementById('forecastTrajectoryChart');
             if (canvasT) {

@@ -18,7 +18,11 @@ narrative_service = NarrativeService()
 
 # Constants
 UPLOAD_DIR = "uploads"
+
+# API Key handling
 HF_API_KEY = os.getenv("HF_API_KEY", "")
+if not HF_API_KEY:
+    print("[WARNING] HF_API_KEY not found in environment variables.")
 
 # Storage for the most recently uploaded file and precomputed cache
 app_state = {
@@ -74,11 +78,17 @@ def update_cache(df):
 
 @router.post("/ai-insights")
 async def ai_insights(data: dict):
-    """Proxy AI requests to Hugging Face Router API (OpenAI Compatible)."""
+    """Proxy AI requests to Hugging Face Router API with robust error handling."""
     prompt = data.get("prompt", "")
     if not prompt:
         raise HTTPException(status_code=400, detail="Prompt is required")
+    
+    if not HF_API_KEY:
+        print("[ERROR] AI Insights requested but HF_API_KEY is missing.")
+        raise HTTPException(status_code=500, detail="AI Service Configuration Error: API Key missing.")
+
     try:
+        print(f"[BACKEND] Sending request to AI Router...")
         response = requests.post(
             "https://router.huggingface.co/v1/chat/completions",
             headers={
@@ -88,16 +98,59 @@ async def ai_insights(data: dict):
             json={
                 "model": "meta-llama/Meta-Llama-3-8B-Instruct",
                 "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": 300,
-                "temperature": 0.3
+                "max_tokens": 800, # Increased for higher quality responses
+                "temperature": 0.4  # Slightly higher for more professional variety
             },
-            timeout=15
+            timeout=25 # Increased timeout for larger datasets
         )
-        response.raise_for_status()
+        
+        if response.status_code != 200:
+            error_detail = response.text
+            try:
+                error_detail = response.json().get("error", {}).get("message", response.text)
+            except:
+                pass
+            print(f"[ERROR] AI Router returned status {response.status_code}: {error_detail}")
+            raise HTTPException(status_code=response.status_code, detail=f"AI Engine Error: {error_detail}")
+
         result = response.json()
+        if 'choices' not in result or not result['choices']:
+            print(f"[ERROR] Unexpected AI response format: {result}")
+            raise HTTPException(status_code=500, detail="AI Engine returned an unexpected response format.")
+            
         content = result['choices'][0]['message']['content']
-        return {"generated_text": content}
+        print(f"[BACKEND] AI Response received successfully ({len(content)} chars)")
+        
+        # Parse for structured response (Rule #3: Backend always returns valid JSON structure)
+        summary = ""
+        recs = []
+        
+        try:
+            # Simple parsing for the requested structure
+            if "[EXECUTIVE_SUMMARY]" in content and "[STRATEGIC_RECOMMENDATIONS]" in content:
+                parts = content.split("[STRATEGIC_RECOMMENDATIONS]")
+                summary = parts[0].replace("[EXECUTIVE_SUMMARY]", "").strip()
+                recs_raw = parts[1].strip().split("\n")
+                recs = [r.strip().replace("- ", "").replace("• ", "") for r in recs_raw if len(r.strip()) > 10]
+            else:
+                summary = content[:200] + "..."
+                recs = ["Analysis pending structural validation."]
+        except Exception as parse_err:
+            print(f"[WARNING] AI Parsing failed: {parse_err}")
+            summary = content[:200]
+            recs = ["Detailed recommendations available in generated text."]
+
+        return {
+            "generated_text": content,
+            "summary": summary,
+            "recommendations": recs
+        }
+
+    except requests.exceptions.Timeout:
+        print("[ERROR] AI Request timed out.")
+        raise HTTPException(status_code=504, detail="AI Service Gateway Timeout: The request took too long.")
     except Exception as e:
+        print(f"[ERROR] AI Insights Failure: {str(e)}")
         raise HTTPException(status_code=500, detail=f"AI connection error: {str(e)}")
 
 @router.post("/reset")
@@ -171,17 +224,35 @@ async def get_kpis(filename: str = None):
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, Body
 
-@router.post("/api/reports/master-dossier")
-async def generate_master_dossier(payload: dict = Body(default={})):
-    """Download UNIFIED EXECUTIVE INTELLIGENCE DOSSIER PDF with dashboard synchronization."""
+@router.post("/generate-report")
+async def generate_report_endpoint(payload: dict = Body(default={})):
+    """Download UNIFIED EXECUTIVE INTELLIGENCE DOSSIER PDF."""
     try:
         selected_project = payload.get("selected_project")
         ai_insights = payload.get("ai_insights")
-        print(f"[BACKEND] DOSSIER START: Project='{selected_project}', AI={bool(ai_insights)}")
+        
+        print(f"\n[BACKEND] PDF GENERATION REQUEST RECEIVED")
+        print(f"[BACKEND] Project Context: {selected_project}")
+        print(f"[BACKEND] AI Intelligence Present: {bool(ai_insights)}")
+        
+        # Ensure we have a dataset to work with
+        if app_state["last_filename"] is None and app_state["cache"]["df"] is None:
+            print("[BACKEND] No dataset found. Attempting to load last known good state...")
+            # Fallback to scanning uploads directory if cache is empty
+            files = [f for f in os.listdir(UPLOAD_DIR) if f.endswith(('.xlsx', '.xls'))]
+            if files:
+                latest_file = max([os.path.join(UPLOAD_DIR, f) for f in files], key=os.path.getctime)
+                app_state["last_filename"] = os.path.basename(latest_file)
+                df = processor.clean_dataset(latest_file)
+                update_cache(df)
+            else:
+                print("[BACKEND] No dataset available in uploads.")
+
         return await download_report(report_type='executive', selected_project=selected_project, ai_insights=ai_insights)
+    
     except Exception as e:
         import traceback
-        print(f"[BACKEND] FATAL DOSSIER ERROR: {str(e)}")
+        print(f"[BACKEND] !!! PDF GENERATION FATAL ERROR: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Dossier Failure: {str(e)}")
 
@@ -306,17 +377,10 @@ async def download_report(filename: str = None, report_type: str = 'executive', 
 
         print(f"[BACKEND] EXPORT SUCCESS: {temp_path} ({os.path.getsize(temp_path)} bytes) in {render_time:.2f}s")
         
-        headers = {
-            "Content-Disposition": f"attachment; filename=BuildIntel_EXECUTIVE_Dossier_{datetime.now().strftime('%H%M%S')}.pdf",
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache",
-            "Expires": "0"
-        }
-        
         return FileResponse(
             path=temp_path, 
             media_type="application/pdf",
-            headers=headers
+            filename="BuildIntel_Strategic_Report.pdf"
         )
         
     except Exception as e:

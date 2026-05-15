@@ -28,9 +28,10 @@ function bindKPICards() {
 
     cards.forEach(card => {
         // Use direct property binding to override any previous listeners
-        card.onclick = (e) => {
+        card.onclick = async (e) => {
             const type = card.dataset.kpi;
-            const data = window.appState?.processedData?.rows || [];
+            const dataRes = await window.DataManager.getDataset();
+            const data = dataRes?.rows || [];
 
             console.log("🔥 KPI CLICK:", type);
             openKPIPage(type, data);

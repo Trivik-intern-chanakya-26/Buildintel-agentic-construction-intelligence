@@ -6,4 +6,5 @@ openpyxl
 requests
 matplotlib
 playwright
+python-dotenv
 jinja2

@@ -40,16 +40,74 @@
 
         .summary-card {
             background-color: var(--analytics-card-bg);
-            border-radius: 16px;
-            padding: 20px 24px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-radius: 20px;
+            padding: 18px 24px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
             border: 1px solid var(--analytics-border);
             border-left-style: solid;
-            border-left-width: 8px;
+            border-left-width: 6px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            min-height: 120px;
+            min-height: 125px;
+            transition: all 0.3s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .summary-card h4 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #475569; /* Darker Slate for better contrast */
+            margin-bottom: 12px !important;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-card b {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #0f172a; /* Near black for light mode clarity */
+            letter-spacing: -0.02em;
+        }
+
+        .summary-card .insight-label {
+            color: #64748b; /* Slate 500 for better visibility than gray 400 */
+            font-size: 0.85rem;
+            font-weight: 700; /* Bolded for executive appearance */
+            opacity: 0.95;
+        }
+
+        [data-theme="dark"] .summary-card .insight-label {
+            color: #94a3b8;
+            opacity: 1;
+        }
+
+        [data-theme="dark"] .summary-card h4 {
+            color: #94a3b8;
+        }
+
+        [data-theme="dark"] .summary-card b {
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--analytics-border);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
         }
 
         .chart-card {
@@ -127,39 +185,95 @@
         }
 
 
-        /* LIGHT THEME GRAPH HEADERS HARDENING */
-        [data-theme="light"] .chart-card-header {
-            padding-bottom: 12px;
-            margin-bottom: 8px;
-            border-bottom: 1px solid rgba(0,0,0,0.03);
+        /* PREMIUM GRAPH HEADERS HARDENING */
+        .chart-card-header {
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--analytics-border);
+            position: relative;
+        }
+
+        /* ELEGANT HEADING ACCENT */
+        .chart-card-header::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 40px;
+            height: 3px;
+            background: var(--analytics-accent, #6366f1);
+            border-radius: 4px;
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .chart-card:hover .chart-card-header::after {
+            width: 80px;
+        }
+
+        .chart-title-badge {
+            font-size: 1.25rem !important;
+            font-weight: 800 !important;
+            color: var(--analytics-text) !important;
+            letter-spacing: -0.025em !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border: none !important;
+            line-height: 1.2 !important;
+        }
+
+        .chart-subtitle {
+            font-size: 0.85rem !important;
+            font-weight: 500 !important;
+            color: var(--analytics-text-muted) !important;
+            margin-top: 8px !important;
+            letter-spacing: 0.015em !important;
+            line-height: 1.5 !important;
         }
 
         [data-theme="dark"] .chart-title-badge {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
-            color: #f8fafc !important;
+            color: #ffffff !important;
+            text-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
         }
-
-        [data-theme="dark"] .chart-subtitle {
-            color: #94a3b8 !important;
-        }
-
 
         [data-theme="light"] .chart-subtitle {
-            font-size: 12px !important;
-            font-weight: 500 !important;
-            color: #6b7280 !important;
-            margin-top: 4px;
+            color: #64748b !important;
         }
 
-        [data-theme="light"] .chart-card i {
-            opacity: 0.9 !important;
-            font-size: 1.1rem;
+        .chart-card-header i {
+            font-size: 1.6rem;
+            opacity: 0.7;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.12));
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover i {
+            transform: scale(1.15) rotate(5deg);
+            opacity: 1;
+        }
+
+        .chart-card {
+            background: var(--analytics-card-bg);
+            border-radius: 24px; /* More rounded for modern look */
+            padding: 28px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+            border: 1px solid var(--analytics-border);
+            border-left-style: solid;
+            border-left-width: 6px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 420px;
+            min-height: 420px;
+            overflow: hidden;
+            position: relative;
         }
 
         .chart-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transform: translateY(-8px);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.18);
+            border-color: rgba(99, 102, 241, 0.3);
         }
 
         .chart-wrapper {
@@ -348,9 +462,9 @@
     <div class="analytics-content-wrapper w-full">
         <!-- MAIN ANALYTICS VIEW -->
         <div id="analytics-main-view" class="w-full">
-            <div class="mb-8">
-                <h1 class="text-3xl font-extrabold tracking-tight" style="color: var(--analytics-text)">Project Analytics</h1>
-                <p class="text-lg mt-1" style="color: var(--analytics-text-muted)">Understand project performance & portfolio health</p>
+            <div class="mb-10">
+                <h1 class="text-4xl font-black tracking-tight mb-2" style="color: var(--analytics-text); letter-spacing: -0.04em;">Project Analytics</h1>
+                <p class="text-xl font-medium" style="color: var(--analytics-text-muted); opacity: 0.8;">Advanced portfolio intelligence & execution surveillance</p>
             </div>
 
             <!-- FILTER BAR -->
@@ -372,19 +486,19 @@
             <!-- TOP SUMMARY -->
             <div id="analytics-summary-box" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 w-full">
                 <div class="summary-card" style="border-left-color: #6366f1;">
-                    <h4 class="font-bold flex items-center gap-2">⚡ Top Insights</h4>
+                    <h4 class="flex items-center gap-2">⚡ Top Insights</h4>
                     <div class="space-y-0.5">
-                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Most Active Status</span><b id="insight-most-active">-</b></div>
-                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Highest Workload</span><b id="insight-highest-workload">-</b></div>
-                        <div class="flex justify-between py-1"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Critical Location</span><b id="insight-critical-loc">-</b></div>
+                        <div class="summary-row"><span class="insight-label">Most Active Status</span><b id="insight-most-active">-</b></div>
+                        <div class="summary-row"><span class="insight-label">Highest Workload</span><b id="insight-highest-workload">-</b></div>
+                        <div class="summary-row"><span class="insight-label">Critical Location</span><b id="insight-critical-loc">-</b></div>
                     </div>
                 </div>
                 <div class="summary-card" style="border-left-color: #10b981;">
-                    <h4 class="font-bold flex items-center gap-2">📊 Quick Stats</h4>
+                    <h4 class="flex items-center gap-2">📊 Quick Stats</h4>
                     <div class="space-y-0.5">
-                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Total Projects</span><b id="stat-total-selected">0</b></div>
-                        <div class="flex justify-between py-1 border-b" style="border-color: var(--analytics-border)"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Avg Completion</span><b id="stat-avg-completion">0%</b></div>
-                        <div class="flex justify-between py-1"><span style="color: var(--analytics-text-muted); font-size: 0.85rem;">Total Tonnage</span><b id="stat-total-tonnage">0 MT</b></div>
+                        <div class="summary-row"><span class="insight-label">Total Projects</span><b id="stat-total-selected">0</b></div>
+                        <div class="summary-row"><span class="insight-label">Avg Completion</span><b id="stat-avg-completion">0%</b></div>
+                        <div class="summary-row"><span class="insight-label">Total Tonnage</span><b id="stat-total-tonnage">0 MT</b></div>
                     </div>
                 </div>
             </div>
@@ -393,14 +507,20 @@
             <div id="analytics-main-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12 w-full">
                 <div class="chart-card" style="border-left-color: #3b82f6; cursor: pointer;" onclick="Analytics.openDrilldownView('status', 'Project Status Distribution')">
                     <div class="chart-card-header flex justify-between items-start">
-                        <div class="chart-title-badge">Project Status Distribution</div>
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Project Status Distribution</div>
+                            <div class="chart-subtitle">Inventory breakdown by operational readiness</div>
+                        </div>
                         <i class="bi bi-pie-chart text-[#3b82f6]"></i>
                     </div>
                     <div class="chart-wrapper"><canvas id="statusDonutChart"></canvas></div>
                 </div>
                 <div class="chart-card" style="border-left-color: #8b5cf6; cursor: pointer;" onclick="Analytics.openDrilldownView('sCurve', 'Project S-Curve (Progress)')">
                     <div class="chart-card-header flex justify-between items-start">
-                        <div class="chart-title-badge">Project S-Curve (Progress)</div>
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Project S-Curve (Progress)</div>
+                            <div class="chart-subtitle">Cumulative production vs. established baseline</div>
+                        </div>
                         <i class="bi bi-graph-up text-[#8b5cf6]"></i>
                     </div>
                     <div class="chart-wrapper"><canvas id="sCurveChart"></canvas></div>
@@ -417,7 +537,10 @@
                 </div>
                 <div class="chart-card" style="border-left-color: #ec4899; cursor: pointer;" onclick="Analytics.openDrilldownView('locations', 'Top Project Locations')">
                     <div class="chart-card-header flex justify-between items-start">
-                        <div class="chart-title-badge">Top Locations</div>
+                        <div class="flex flex-col">
+                            <div class="chart-title-badge">Top Locations</div>
+                            <div class="chart-subtitle">Regional workload concentration and site density</div>
+                        </div>
                         <i class="bi bi-geo-alt text-[#ec4899]"></i>
                     </div>
                     <div class="chart-wrapper"><canvas id="locationVerticalChart"></canvas></div>

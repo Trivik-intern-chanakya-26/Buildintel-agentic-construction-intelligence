@@ -1,14 +1,15 @@
 const Drilldown = {
     async init() {
-        if (!window.appState.processedData) {
+        const data = await window.DataManager.getDataset();
+        if (!data) {
             UI.showNotification("Please upload a dataset first", "info");
             return;
         }
 
-        await this.populateProjectSelector();
+        await this.populateProjectSelector(data.rows);
         this.setupEventListeners();
 
-        // Check for project selected via Treemap (Persistence logic)
+        // Check for project selected via session (Persistence logic)
         const storedProjectJson = localStorage.getItem("selectedProject");
         if (storedProjectJson) {
             try {
@@ -26,7 +27,7 @@ const Drilldown = {
         }
 
         // Auto-load the first project if no specific selection
-        const dataset = window.appState.processedData.rows;
+        const dataset = data.rows;
         if (dataset && dataset.length > 0) {
             const firstName = dataset[0].project_name;
             const selector = document.getElementById('dd-project-selector');
@@ -46,8 +47,7 @@ const Drilldown = {
         }
     },
 
-    populateProjectSelector() {
-        const dataset = window.appState.processedData.rows;
+    populateProjectSelector(dataset) {
         const selector = document.getElementById('dd-project-selector');
         if (!selector || !dataset) return;
 
@@ -81,8 +81,9 @@ const Drilldown = {
         }
     },
 
-    loadProjectData(name) {
-        const dataset = window.appState.processedData.rows;
+    async loadProjectData(name) {
+        const data = await window.DataManager.getDataset();
+        const dataset = data?.rows || [];
         const project = dataset.find(d => d.project_name === name);
         this.onProjectSelect(project);
     },

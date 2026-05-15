@@ -1,9 +1,8 @@
 const Risk = {
-    init() {
+    async init() {
         console.log("🛡️ Risk Intelligence Engine Initializing...");
-        // STEP 1: ENSURE SAME DATA SOURCE
-        const data = JSON.parse(localStorage.getItem("dataset")) || { rows: [] };
-        const rows = data.rows || [];
+        const dataRes = await window.DataManager.getDataset();
+        const rows = dataRes?.rows || [];
 
         if (!rows.length) {
             console.error("Dataset not loaded or empty");
@@ -127,16 +126,34 @@ const Risk = {
             labels: ["High Risk", "Moderate Risk", "Low Risk"],
             colors: ["#ef4444", "#f59e0b", "#22c55e"],
             stroke: { show: false },
-            legend: { position: 'bottom', labels: { colors: textColor } },
+            legend: { 
+                show: true,
+                position: 'bottom', 
+                offsetY: 8,
+                labels: { 
+                    colors: textColor,
+                    useSeriesColors: false
+                },
+                markers: { radius: 12, strokeWidth: 0 }
+            },
+            grid: {
+                padding: {
+                    top: 0,
+                    right: 20,
+                    bottom: 0,
+                    left: 20
+                }
+            },
             plotOptions: {
                 pie: {
                     expandOnClick: true,
                     donut: {
-                        size: '75%',
+                        size: '70%',
                         labels: {
                             show: true,
-                            name: { show: true, color: textColor },
-                            value: { show: true, color: textColor }
+                            name: { show: true, color: textColor, fontSize: '14px', fontWeight: 600 },
+                            value: { show: true, color: textColor, fontSize: '20px', fontWeight: 800 },
+                            total: { show: true, label: 'TOTAL', color: textColor, fontSize: '12px', fontWeight: 700 }
                         }
                     }
                 }
@@ -200,9 +217,29 @@ const Risk = {
             series: [{ name: "Weighted Risk Index", data: values }],
             xaxis: { 
                 categories: labels,
-                labels: { style: { colors: textColor } }
+                labels: { 
+                    style: { colors: textColor, fontWeight: 600, fontSize: '11px' },
+                    rotate: -45,
+                    rotateAlways: false,
+                    hideOverlappingLabels: true,
+                    trim: true
+                }
             },
-            yaxis: { labels: { style: { colors: textColor } } },
+            yaxis: { 
+                labels: { 
+                    style: { colors: textColor, fontWeight: 600 },
+                    formatter: (val) => Math.floor(val)
+                } 
+            },
+            grid: {
+                borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+                padding: {
+                    top: 10,
+                    right: 15,
+                    bottom: 0,
+                    left: 15
+                }
+            },
             plotOptions: {
                 bar: {
                     distributed: true,
@@ -217,7 +254,12 @@ const Risk = {
             },
             colors: ["#6366f1","#22c55e","#f59e0b","#ef4444","#8b5cf6"],
             dataLabels: { enabled: false },
-            legend: { show: false },
+            legend: { 
+                show: true,
+                position: 'top',
+                horizontalAlign: 'right',
+                labels: { colors: textColor }
+            },
             tooltip: { 
                 theme: isDark ? 'dark' : 'light',
                 custom: function({series, seriesIndex, dataPointIndex, w}) {
@@ -288,7 +330,7 @@ const Risk = {
         });
     },
 
-    openDrilldown(type) {
+    async openDrilldown(type) {
         const main = document.getElementById("risk-main-view");
         const drilldown = document.getElementById("risk-drilldown-view");
         const body = document.getElementById("risk-drilldown-body");
@@ -311,8 +353,8 @@ const Risk = {
         window.scrollTo({ top: 0, behavior: 'instant' });
 
         // RENDER DATA
-        const data = JSON.parse(localStorage.getItem("dataset")) || { rows: [] };
-        const rows = data.rows || [];
+        const dataRes = await window.DataManager.getDataset();
+        const rows = dataRes?.rows || [];
         
         // UNIFIED CATEGORY HELPER
         const getRiskCategory = (status) => {

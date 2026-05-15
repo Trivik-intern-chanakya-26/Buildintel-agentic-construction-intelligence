@@ -38,34 +38,40 @@ const Analytics = {
   ],
 
   async init() {
-    console.log("[Analytics] Initializing dashboard...");
+    console.log("[Analytics] Initializing intelligence suite...");
     try {
-      const result = await Api.getProcessedData();
-      if (result && result.rows) {
+      // 1. Use Centralized DataManager instead of redundant API call
+      const result = await window.DataManager.getDataset();
+      
+      if (result && result.rows && result.rows.length > 0) {
         // 2. CREATE NORMALIZED DATASET
         this.allProjects = result.rows.map((project) => ({
           ...project,
           normalizedStatus: this.normalizeStatus(project.status),
         }));
 
-        // 9. DEBUG CHECK
-        console.log(
-          "[Analytics] Normalized Dataset:",
-          this.allProjects.map((p) => ({
-            original: p.status,
-            normalized: p.normalizedStatus,
-          })),
-        );
+        console.log(`[Analytics] Successfully loaded ${this.allProjects.length} projects.`);
 
         this.setupFilters();
         this.applyFilters();
       } else {
-        this.renderEmptyState("No data available.");
+        console.warn("[Analytics] No dataset found in cache or backend.");
+        this.renderEmptyState("No intelligence data available. Please ingest a dataset.");
       }
     } catch (error) {
-      console.error("[Analytics] Error:", error);
-      this.renderEmptyState("Error connecting to data service.");
+      console.error("[Analytics] Critical error during initialization:", error);
+      this.renderEmptyState("Data service unavailable. Please check backend connection.");
     }
+  },
+
+  destroyCharts() {
+      // Clean up all existing Chart.js instances to prevent memory leaks and lag
+      Object.keys(this.charts).forEach(key => {
+          if (this.charts[key] && typeof this.charts[key].destroy === 'function') {
+              this.charts[key].destroy();
+          }
+      });
+      this.charts = {};
   },
 
   setupFilters() {
@@ -201,12 +207,19 @@ const Analytics = {
   },
 
   renderCharts(data) {
-    this.renderStatusChart("statusDonutChart", data);
-    this.renderSCurve("sCurveChart", data);
-    this.renderPerformance("performanceBarChart", data);
-    this.renderLocationChart("locationVerticalChart", data);
-    this.renderPareto("paretoChart", data);
-    this.renderDelayImpact("workloadHorizontalChart", data);
+    console.log("[Analytics] Rendering fresh charts...");
+    this.destroyCharts();
+    
+    try {
+        this.renderStatusChart("statusDonutChart", data);
+        this.renderSCurve("sCurveChart", data);
+        this.renderPerformance("performanceBarChart", data);
+        this.renderLocationChart("locationVerticalChart", data);
+        this.renderPareto("paretoChart", data);
+        this.renderDelayImpact("workloadHorizontalChart", data);
+    } catch (e) {
+        console.error("[Analytics] Chart rendering loop failed:", e);
+    }
   },
 
   normalizeStatus(status) {
@@ -1213,4 +1226,4 @@ const Analytics = {
 };
 
 window.Analytics = Analytics;
-document.addEventListener("DOMContentLoaded", () => Analytics.init());
+

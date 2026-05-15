@@ -5,7 +5,7 @@ const UI = {
 
         try {
             // STEP 1: DISABLE COMPONENT CACHE
-            const response = await fetch(componentPath + "?v=" + new Date().getTime());
+            const response = await fetch(componentPath);
             const html = await response.text();
             
             // Add entrance animation class

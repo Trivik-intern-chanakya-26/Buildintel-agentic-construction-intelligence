@@ -109,7 +109,7 @@
 .kpi-value.completed { color: #22C55E !important; }
 .kpi-value.ongoing   { color: #3B82F6 !important; }
 .kpi-value.delayed   { color: #EF4444 !important; }
-.kpi-value.awaiting  { color: #8B5CF6 !important; }
+.kpi-value.yet-to-start { color: #D97706 !important; }
 
 .data-section {
     display: grid;
@@ -144,7 +144,7 @@
 .card.warning, .kpi-card.warning { border-left-color: var(--warning); }
 .card.info, .kpi-card.info { border-left-color: var(--info); }
 .card.primary, .kpi-card.primary { border-left-color: var(--primary); }
-.kpi-card.awaiting { border-left-color: #8B5CF6 !important; }
+.kpi-card.yet-to-start { border-left-color: #D97706 !important; }
 
 /* Chart Containers Hardening */
 .chart-card {

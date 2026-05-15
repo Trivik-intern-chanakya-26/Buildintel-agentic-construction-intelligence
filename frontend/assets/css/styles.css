@@ -683,7 +683,7 @@ body.light-theme .muted {
 }
 
 .dashboard-section .kpi-card:nth-of-type(4)::before {
-  background: #8b5cf6 !important; /* Purple */
+  background: #d97706 !important; /* Premium Amber */
 }
 
 .dashboard-section .kpi-card:nth-of-type(5)::before {

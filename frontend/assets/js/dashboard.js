@@ -33,32 +33,32 @@ const Dashboard = {
     async init() {
         console.log(`🚀 BuildIntel Dashboard v${this.version} Initializing...`);
         
-        // STEP 5: DEBUG LOG (VERY IMPORTANT)
-        const savedRaw = localStorage.getItem("dataset");
-        const savedData = savedRaw ? JSON.parse(savedRaw) : null;
-        console.log("Loaded Dataset:", savedData);
-
-        // STEP 4: STRICT DATASET VALIDATION
-        if (!window.isDatasetValid()) {
+        // 1. Check basic validity
+        if (!window.DataManager.isDatasetValid()) {
             console.warn("⚠️ [Dashboard] Invalid dataset state. Redirecting to onboarding.");
             await UI.loadComponent('view-target', 'components/onboarding.html');
             if (typeof setupOnboardingListeners === 'function') setupOnboardingListeners();
             return;
         }
 
-        // Load data into state
-        window.appState.processedData = savedData;
-        
-        // Render all components
-        try {
-            window.appState.kpiData = await Api.getKPIData();
-        } catch (e) {
-            console.log("Could not fetch KPI data, using defaults.");
+        // 2. Load data via DataManager (Centralized Cache)
+        const data = await window.DataManager.getDataset();
+        const kpis = await window.DataManager.getKPIs();
+
+        if (!data) {
+            console.error("❌ [Dashboard] Failed to load dataset.");
+            this.showEmptyState();
+            return;
         }
-        
-        this.render();
-        this.setupKpiClickHandlers();
-        this.setupGridListeners();
+
+        // 3. Render Dashboard Components
+        try {
+            this.render();
+            this.setupKpiClickHandlers();
+            this.setupGridListeners();
+        } catch (e) {
+            console.error("❌ [Dashboard] Initialization logic failed:", e);
+        }
 
 
         this.setupDropZone('initialize-btn', 'file-input');
@@ -194,7 +194,7 @@ const Dashboard = {
             formData.append("file", file);
             
             // 2. Upload to backend
-            const uploadRes = await fetch("http://localhost:8000/upload", {
+            const uploadRes = await fetch("http://localhost:8001/upload", {
                 method: "POST",
                 body: formData
             });
@@ -202,17 +202,18 @@ const Dashboard = {
 
             // 3. Process and get fresh analytics
             UI.showNotification("Processing dataset and generating intelligence...");
-            const processRes = await fetch("http://localhost:8000/process");
+            const processRes = await fetch("http://localhost:8001/process");
             const data = await processRes.json();
             
-            // 5. FINAL SUCCESS STATE (MANDATORY LOGIC PER REQUIREMENTS)
+            // 5. FINAL SUCCESS STATE
             if (data.rows.length > 0) {
-                localStorage.setItem("dataset", JSON.stringify(data));
-                window.appState.processedData = data;
+                // Synchronize with global state manager
+                window.DataManager.saveDataset(data);
                 
-                // Set explicit global flags
-                window.datasetValid = true;
-                window.dashboardReady = true;
+                // Refresh KPIs immediately to avoid 0s
+                await window.DataManager.getKPIs(true);
+                
+                // Set explicit global flags for routing
                 window.currentView = "dashboard";
                 
                 // Unlock session
@@ -221,7 +222,7 @@ const Dashboard = {
 
                 UI.showNotification("Ingestion complete. Activating intelligence command center...");
 
-                // 6. IMMEDIATE TRANSITION (No manual navigation required)
+                // 6. IMMEDIATE TRANSITION
                 await this.launchDashboard();
             } else {
                 throw new Error("The parsed dataset contains no projects.");
@@ -277,6 +278,10 @@ const Dashboard = {
     },
 
     renderKPIs(kpis) {
+        if (!kpis) {
+            console.warn("⚠️ [Dashboard] renderKPIs called with no data.");
+            return;
+        }
         const setVal = (id, val, statusClass) => {
             const el = document.getElementById(id);
             if (el) {
@@ -292,7 +297,7 @@ const Dashboard = {
         setVal('kpi-total-projects', kpis.total_projects, 'primary');
         setVal('kpi-completed', kpis.completed, 'success');
         setVal('kpi-ongoing', kpis.ongoing, 'info');
-        setVal('kpi-yet-to-start', kpis.yet_to_start, 'warning');
+        setVal('kpi-yet-to-start', kpis.yet_to_start, 'yet-to-start');
         setVal('kpi-delayed', kpis.delayed, 'danger');
         setVal('kpi-total-planned', formatNum(kpis.total_planned_tonnage), 'primary');
         setVal('kpi-production-done', formatNum(kpis.production_done), 'success');

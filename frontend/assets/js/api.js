@@ -1,9 +1,9 @@
-const API_BASE_URL = 'http://localhost:8000'; // Hardcoded as requested
+const API_BASE_URL = 'http://localhost:8001'; // Hardcoded as requested
 
 const Api = {
     async handleRequest(method, endpoint, body = null) {
         const url = `${API_BASE_URL}${endpoint}`;
-        console.log(`[API Request] ${method} ${url}`);
+        console.log(`[API] ${method} ${endpoint}`);
         
         const options = {
             method: method,
@@ -19,19 +19,25 @@ const Api = {
 
         try {
             const response = await fetch(url, options);
-            console.log(`[API Response] ${response.status} from ${endpoint}`);
             
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                console.error("[API ERROR DATA]", errorData);
-                throw new Error(errorData.detail || `Server error: ${response.status}`);
+                let errorMsg = `Server error: ${response.status}`;
+                try {
+                    const errorData = await response.json();
+                    errorMsg = errorData.detail || errorMsg;
+                } catch (e) {}
+                throw new Error(errorMsg);
             }
             
-            return await response.json();
+            const contentType = response.headers.get("content-type");
+            if (contentType && contentType.includes("application/json")) {
+                return await response.json();
+            }
+            return response;
         } catch (error) {
-            console.error(`[API Error] ${error.message}`);
+            console.error(`[API Error] ${endpoint}: ${error.message}`);
             if (error.message.includes('Failed to fetch')) {
-                throw new Error("Unable to connect to the backend server. Please ensure it is running on port 8000.");
+                throw new Error("Unable to connect to the BuildIntel AI backend. Please ensure the server is running on port 8001.");
             }
             throw error;
         }

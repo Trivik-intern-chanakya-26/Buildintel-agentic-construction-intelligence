@@ -149,50 +149,92 @@
         justify-content: space-between;
         padding: 2.5rem;
         margin-bottom: 1.5rem;
+        background: rgba(99, 102, 241, 0.04); /* Suble lavender tint */
+        border: 1px solid rgba(99, 102, 241, 0.1);
+        border-radius: 16px;
+    }
+
+    [data-theme="dark"] .report-header {
+        background: rgba(139, 92, 246, 0.06);
+        border: 1px solid rgba(139, 92, 246, 0.15);
     }
 
     .header-main h1 {
-        font-size: 2.5rem;
+        font-size: 2.75rem;
         font-weight: 800;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.75rem;
         color: var(--text-primary);
+        letter-spacing: -0.03em;
+        background: linear-gradient(135deg, var(--text-primary) 30%, #6366f1 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     .header-stats {
         display: flex;
-        gap: 1.5rem;
+        gap: 1.25rem;
         align-items: center;
     }
 
     .h-stat {
         color: var(--text-secondary);
-        font-size: 1rem;
+        font-size: 0.95rem;
+        font-weight: 600;
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.6rem;
+        padding: 6px 14px;
+        background: rgba(0,0,0,0.03);
+        border-radius: 10px;
+        border: 1px solid rgba(0,0,0,0.05);
+    }
+
+    [data-theme="dark"] .h-stat {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: #e2e8f0;
     }
 
     .header-metrics {
         display: flex;
-        gap: 2.5rem;
+        gap: 1.5rem;
     }
 
     .m-box {
         text-align: right;
+        padding: 14px 20px;
+        background: rgba(99, 102, 241, 0.03);
+        border: 1px solid rgba(99, 102, 241, 0.1);
+        border-radius: 14px;
+        min-width: 140px;
+        transition: all 0.3s ease;
+    }
+
+    [data-theme="dark"] .m-box {
+        background: rgba(139, 92, 246, 0.08);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .m-box:hover {
+        transform: translateY(-2px);
+        background: rgba(99, 102, 241, 0.06);
     }
 
     .m-label {
         display: block;
-        font-size: 0.75rem;
+        font-size: 0.7rem;
         color: var(--text-secondary);
         text-transform: uppercase;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.4rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
     }
 
     .m-val {
-        font-size: 1.5rem;
-        font-weight: 700;
+        font-size: 1.6rem;
+        font-weight: 800;
         color: var(--text-primary);
+        letter-spacing: -0.02em;
     }
 
     /* Requirement 1: Strict Graph Layout */

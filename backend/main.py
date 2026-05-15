@@ -1,6 +1,12 @@
 import os
 import sys
 import asyncio
+from dotenv import load_dotenv
+
+# Load environment variables
+# Look in the current directory (backend) or the root directory
+load_dotenv(os.path.join(os.path.dirname(__file__), '.env')) # Local to backend
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env')) # Root directory
 
 # Set ProactorEventLoopPolicy for Windows to support playwright subprocesses
 # MUST BE DONE BEFORE ANY ASYNCIO CALLS
@@ -53,4 +59,4 @@ app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8001)
