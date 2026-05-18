@@ -1,20 +1,22 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
+# Environments
 venv/
-.venv/
 env/
 .env
 
-# Data & Uploads (Excluding sample data)
-backend/uploads/*
-!backend/uploads/.gitkeep
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
 
-# IDEs
+# Node modules
+node_modules/
+
+# File uploads
+uploads/
+source-code/buildintel-ai/backend/uploads/
+
+# IDE & OS files
 .vscode/
 .idea/
-
-# OS
 .DS_Store
 Thumbs.db
