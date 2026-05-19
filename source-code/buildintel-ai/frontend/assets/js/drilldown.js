@@ -496,166 +496,381 @@ const Drilldown = {
         }
 
         const p = this.selectedData;
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        
-        UI.showNotification("Generating high-fidelity intelligence report...", "info");
-
-        let currentY = 0;
-
-        // 1. Professional Branding Header
-        pdf.setFillColor(15, 23, 42); // Primary Theme Color
-        pdf.rect(0, 0, pageWidth, 45, 'F');
-        
-        pdf.setTextColor(255, 255, 255);
-        pdf.setFontSize(24);
-        pdf.setFont("helvetica", "bold");
-        pdf.text("BUILDINTEL AI", 15, 20);
-        
-        pdf.setFontSize(10);
-        pdf.setFont("helvetica", "normal");
-        pdf.text("AGENTIC CONSTRUCTION INTELLIGENCE PLATFORM", 15, 28);
-        
-        pdf.setDrawColor(99, 102, 241);
-        pdf.setLineWidth(1);
-        pdf.line(15, 32, 60, 32);
-
-        pdf.setFontSize(9);
-        pdf.text(`REPORT ID: BI-${Math.random().toString(36).substr(2, 9).toUpperCase()}`, pageWidth - 70, 20);
-        pdf.text(`GENERATED: ${new Date().toLocaleString()}`, pageWidth - 70, 26);
-
-        currentY = 60;
-
-        // 2. Project Executive Summary Section
-        pdf.setTextColor(15, 23, 42);
-        pdf.setFontSize(20);
-        pdf.text(p.project_name.toUpperCase(), 15, currentY);
-        
-        currentY += 6; // Reduced 25% for page fit
-        pdf.setFontSize(11);
-        pdf.setTextColor(100, 116, 139);
-        pdf.text(`Location: ${p.location || 'Global Site'}  |  Status: ${p.status || 'Active'}  |  Risk: ${this.calculateRisk(p, 0, 0)}`, 15, currentY);
-        
-        currentY += 11; // Reduced 25% for page fit
-
-        // 3. Metric Scorecard
-        pdf.setDrawColor(226, 232, 240);
-        pdf.setFillColor(248, 250, 252);
-        pdf.roundedRect(15, currentY, pageWidth - 30, 28, 2, 2, 'FD');
-        
-        const metricY = currentY + 10;
-        const colWidth = (pageWidth - 30) / 4;
-        
-        pdf.setTextColor(71, 85, 105);
-        pdf.setFontSize(8);
-        pdf.text("TOTAL PLANNED (MT)", 20, metricY);
-        pdf.text("PROD. DONE (MT)", 20 + colWidth, metricY);
-        pdf.text("REMAINING (MT)", 20 + colWidth * 2, metricY);
-        pdf.text("COMPLETION %", 20 + colWidth * 3, metricY);
-        
-        pdf.setFontSize(14);
-        pdf.setFont("helvetica", "bold");
-        pdf.setTextColor(15, 23, 42);
-        
         const total = Number(p.total_tonnage) || 0;
         const done = Number(p.production_done) || 0;
         const balance = Number(p.balance) || (total - done);
         const completion = total > 0 ? ((done / total) * 100).toFixed(1) : 0;
         
-        pdf.text(total.toLocaleString(), 20, metricY + 8);
-        pdf.text(done.toLocaleString(), 20 + colWidth, metricY + 8);
-        pdf.text(balance.toLocaleString(), 20 + colWidth * 2, metricY + 8);
-        pdf.text(`${completion}%`, 20 + colWidth * 3, metricY + 8);
+        UI.showNotification("Generating high-fidelity intelligence report...", "info");
 
-        currentY += 34; // Reduced 25% for page fit
+        // 1. Create hidden layout for perfect charts
+        const container = document.createElement('div');
+        container.style.position = 'absolute';
+        container.style.left = '-9999px';
+        container.style.top = '-9999px';
+        container.style.width = '1000px'; 
+        container.style.display = 'flex';
+        container.style.flexWrap = 'wrap';
+        document.body.appendChild(container);
 
-        // 4. Data Visualizations (Direct Canvas Extraction)
-        pdf.setFontSize(14);
-        pdf.text("EXECUTION TRAJECTORY & ANALYTICS", 15, currentY);
-        pdf.setDrawColor(99, 102, 241);
-        pdf.line(15, currentY + 2, 40, currentY + 2);
-        
-        currentY += 8; // Reduced for page fit
-
-        const charts = [
-            { id: 'dd-sCurveChart', title: 'S-Curve Trajectory' },
-            { id: 'dd-barChart', title: 'Volume Analysis' },
-            { id: 'dd-donutChart', title: 'Completion Mix' },
-            { id: 'dd-comparisonChart', title: 'Status Benchmarking' }
+        const chartsInfo = [
+            { id: 'pdf-sCurveChart', title: 'S-Curve Trajectory', w: '500px', h: '350px' },
+            { id: 'pdf-barChart', title: 'Volume Analysis', w: '500px', h: '350px' },
+            { id: 'pdf-donutChart', title: 'Completion Mix', w: '500px', h: '350px' },
+            { id: 'pdf-comparisonChart', title: 'Status Benchmarking', w: '500px', h: '350px' }
         ];
 
-        const chartW = 85;
-        const chartH = 45; // Reduced further to ensure one-page fit
-        const gap = 10;
-
-        charts.forEach((chart, index) => {
-            const canvas = document.getElementById(chart.id);
-            if (canvas) {
-                const imgData = canvas.toDataURL('image/png', 1.0);
-                const col = index % 2;
-                const row = Math.floor(index / 2);
-                const x = 15 + col * (chartW + gap);
-                const y = currentY + row * (chartH + gap + 5);
-                
-                // Draw chart title
-                pdf.setFontSize(8);
-                pdf.setFont("helvetica", "bold");
-                pdf.setTextColor(100, 116, 139);
-                pdf.text(chart.title.toUpperCase(), x, y - 2);
-                
-                // Add chart image
-                pdf.addImage(imgData, 'PNG', x, y, chartW, chartH);
-            }
+        chartsInfo.forEach(info => {
+            const wrapper = document.createElement('div');
+            wrapper.style.width = info.w;
+            wrapper.style.height = info.h;
+            const canvas = document.createElement('canvas');
+            canvas.id = info.id;
+            wrapper.appendChild(canvas);
+            container.appendChild(wrapper);
         });
 
-        currentY += (chartH + gap + 3) * 2 + 3; // Aggressively tightened flow
+        this.registerPlugins();
 
-        // 5. Strategic AI Insights Section
-        pdf.setFontSize(11); // Reduced subheading size
-        pdf.setTextColor(15, 23, 42);
-        pdf.text("STRATEGIC INTELLIGENCE & RISKS", 15, currentY);
-        pdf.line(15, currentY + 2, 40, currentY + 2);
-        
-        currentY += 8; // Reduced spacing
-        const summary = document.getElementById('dd-executive-summary').innerText;
-        pdf.setFontSize(8.5); // Refined to approx 11.5px
-        const splitText = pdf.splitTextToSize(summary, pageWidth - 30);
-        
-        // Apply controlled line height (1.45)
-        pdf.text(splitText, 15, currentY, { lineHeightFactor: 1.45 });
-        
-        currentY += (splitText.length * 4.2) + 6; // Reduced line spacing
+        let hasData = (total > 0 || done > 0);
+        let chartInstances = [];
 
-        // 6. Project Registry Mini-Table
-        pdf.setFillColor(241, 245, 249);
-        pdf.rect(15, currentY, pageWidth - 30, 8, 'F');
+        if (hasData) {
+            const isPdfDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const textColor = isPdfDark ? "#ffffff" : "#1a1a1a";
+            const gridColor = isPdfDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
+            
+            const commonOptions = {
+                responsive: false, 
+                maintainAspectRatio: false,
+                animation: false, 
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Inter', size: 14 }, padding: 15, usePointStyle: true } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: textColor, font: { size: 12 } } },
+                    y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 12 } } }
+                }
+            };
+
+            chartInstances.push(new Chart(document.getElementById('pdf-sCurveChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Start', 'Current', 'End'],
+                    datasets: [
+                        { label: 'Planned Baseline', data: [0, total * 0.5, total], borderColor: isPdfDark ? '#475569' : '#94a3b8', borderDash: [5, 5], borderWidth: 3, pointRadius: 0, tension: 0.3 },
+                        { label: 'Actual Execution', data: [0, done, total], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)', fill: true, borderWidth: 4, pointRadius: 6, pointBackgroundColor: '#6366f1', tension: 0.3 }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        x: { ...commonOptions.scales.x, title: { display: true, text: 'Project Timeline', color: isPdfDark ? '#94a3b8' : '#555555', font: {size: 14} } },
+                        y: { ...commonOptions.scales.y, title: { display: true, text: 'Cumulative Work Completed (MT)', color: isPdfDark ? '#94a3b8' : '#555555', font: {size: 14} } }
+                    }
+                }
+            }));
+
+            chartInstances.push(new Chart(document.getElementById('pdf-barChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Current Status'],
+                    datasets: [
+                        { label: 'Completed', data: [done], backgroundColor: '#22c55e', borderRadius: 8 },
+                        { label: 'Remaining', data: [balance], backgroundColor: '#ef4444', borderRadius: 8 }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: textColor }, title: { display: true, text: 'Workload (MT)', color: textColor, font: {size: 14} } },
+                        y: { stacked: true, grid: { display: false }, ticks: { display: false } }
+                    }
+                }
+            }));
+
+            chartInstances.push(new Chart(document.getElementById('pdf-donutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Remaining'],
+                    datasets: [{
+                        data: [Number(completion), 100 - Number(completion)],
+                        backgroundColor: ['#6366f1', isPdfDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    ...commonOptions,
+                    maintainAspectRatio: true, 
+                    cutout: '75%',
+                    plugins: {
+                        ...commonOptions.plugins,
+                        ddCenterText: { line1: 'Completion', line2: `${completion}%` }
+                    }
+                }
+            }));
+
+            chartInstances.push(new Chart(document.getElementById('pdf-comparisonChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Execution Phase'],
+                    datasets: [{ label: 'Workload (MT)', data: [balance], backgroundColor: '#6366f1', borderRadius: 8, barThickness: 60 }]
+                },
+                options: {
+                    ...commonOptions,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { ...commonOptions.scales.x, title: { display: true, text: 'Workload (MT)', color: textColor, font: {size: 14} } },
+                        y: { ...commonOptions.scales.y, title: { display: true, text: 'Project Phase/Category', color: textColor, font: {size: 14} } }
+                    },
+                    plugins: { ...commonOptions.plugins, legend: { display: false } }
+                }
+            }));
+        }
+
+        await new Promise(res => setTimeout(res, 500));
+
+        // 3. Assemble the PDF
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4'); 
+        const pw = pdf.internal.pageSize.getWidth(); 
+        const ph = pdf.internal.pageSize.getHeight(); 
+        const margin = 20;
+
+        const addFooter = () => {
+            const totalPages = pdf.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                pdf.setPage(i);
+                pdf.setFontSize(8);
+                pdf.setTextColor(148, 163, 184);
+                pdf.text(`CONFIDENTIAL - BUILDINTEL AI PROPRIETARY SYSTEM | Page ${i} of ${totalPages}`, pw / 2, ph - 10, { align: "center" });
+            }
+        };
+
+        let currentY = 0;
+
+        // --- PAGE 1 ---
+        pdf.setFillColor(15, 23, 42); 
+        pdf.rect(0, 0, pw, 50, 'F');
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(26);
         pdf.setFont("helvetica", "bold");
-        pdf.text("FIELD NAME", 20, currentY + 5);
-        pdf.text("VERIFIED VALUE", 80, currentY + 5);
+        pdf.text("BUILDINTEL AI", margin, 22);
+        pdf.setFontSize(11);
+        pdf.setFont("helvetica", "normal");
+        pdf.text("AGENTIC CONSTRUCTION INTELLIGENCE PLATFORM", margin, 32);
+        pdf.setDrawColor(99, 102, 241);
+        pdf.setLineWidth(1.5);
+        pdf.line(margin, 38, 70, 38);
+        pdf.setFontSize(10);
+        pdf.text(`REPORT ID: BI-${Math.random().toString(36).substr(2, 9).toUpperCase()}`, pw - margin, 22, { align: "right" });
+        pdf.text(`GENERATED: ${new Date().toLocaleString()}`, pw - margin, 30, { align: "right" });
+
+        currentY = 70;
+        pdf.setTextColor(15, 23, 42);
+        pdf.setFontSize(24);
+        pdf.text("STRATEGIC PROJECT DOSSIER", margin, currentY);
+        currentY += 12;
+        pdf.setFontSize(18);
+        pdf.setTextColor(99, 102, 241); 
+        pdf.text(p.project_name.toUpperCase(), margin, currentY);
+        
+        currentY += 10;
+        pdf.setFontSize(12);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(`Location: ${p.location || 'Global Site'}    Status: ${p.status || 'Active'}    Risk: ${this.calculateRisk(p, total, balance)}`, margin, currentY);
+
+        currentY += 25;
+
+        pdf.setDrawColor(226, 232, 240);
+        pdf.setFillColor(248, 250, 252);
+        pdf.roundedRect(margin, currentY, pw - (margin * 2), 35, 3, 3, 'FD');
+        
+        const metricY = currentY + 12;
+        const colWidth = (pw - (margin * 2)) / 4;
+        
+        pdf.setTextColor(71, 85, 105);
+        pdf.setFontSize(9);
+        pdf.text("TOTAL PLANNED", margin + 5, metricY);
+        pdf.text("PROD. DONE", margin + 5 + colWidth, metricY);
+        pdf.text("REMAINING", margin + 5 + colWidth * 2, metricY);
+        pdf.text("COMPLETION", margin + 5 + colWidth * 3, metricY);
+        
+        pdf.setFontSize(18);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        
+        pdf.text(`${total.toLocaleString()} MT`, margin + 5, metricY + 12);
+        pdf.text(`${done.toLocaleString()} MT`, margin + 5 + colWidth, metricY + 12);
+        pdf.text(`${balance.toLocaleString()} MT`, margin + 5 + colWidth * 2, metricY + 12);
+        pdf.text(`${completion}%`, margin + 5 + colWidth * 3, metricY + 12);
+
+        currentY += 55;
+        
+        pdf.setFontSize(14);
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("EXECUTIVE OVERVIEW", margin, currentY);
+        pdf.setDrawColor(99, 102, 241);
+        pdf.setLineWidth(1);
+        pdf.line(margin, currentY + 3, 60, currentY + 3);
+        
+        currentY += 15;
+        const summaryTextEl = document.getElementById('dd-executive-summary');
+        if (summaryTextEl) {
+            const summaryText = summaryTextEl.innerText;
+            pdf.setFontSize(11);
+            pdf.setFont("helvetica", "normal");
+            pdf.setTextColor(71, 85, 105);
+            const splitSummary = pdf.splitTextToSize(summaryText, pw - (margin * 2));
+            pdf.text(splitSummary, margin, currentY, { lineHeightFactor: 1.6 });
+        }
+
+        // --- PAGE 2 ---
+        pdf.addPage();
+        currentY = 30;
+
+        pdf.setFontSize(18);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("EXECUTION TRAJECTORY & ANALYTICS", margin, currentY);
+        pdf.setDrawColor(99, 102, 241);
+        pdf.setLineWidth(1);
+        pdf.line(margin, currentY + 3, 80, currentY + 3);
+
+        currentY += 20;
+
+        if (hasData) {
+            const chartW = (pw - (margin * 2) - 10) / 2;
+            const chartH = 65; 
+            const gap = 10;
+
+            chartsInfo.forEach((info, index) => {
+                const canvas = document.getElementById(info.id);
+                if (canvas) {
+                    const imgData = canvas.toDataURL('image/png', 1.0);
+                    const col = index % 2;
+                    const row = Math.floor(index / 2);
+                    const x = margin + col * (chartW + gap);
+                    const y = currentY + row * (chartH + gap + 15);
+                    
+                    pdf.setFontSize(11);
+                    pdf.setFont("helvetica", "bold");
+                    pdf.setTextColor(71, 85, 105);
+                    pdf.text(info.title.toUpperCase(), x, y - 4);
+                    
+                    pdf.addImage(imgData, 'PNG', x, y, chartW, chartH);
+                }
+            });
+        } else {
+            pdf.setFontSize(12);
+            pdf.setFont("helvetica", "italic");
+            pdf.setTextColor(100, 116, 139);
+            pdf.text("No execution data available for chart generation.", margin, currentY + 20);
+        }
+
+        // --- PAGE 3 ---
+        pdf.addPage();
+        currentY = 30;
+
+        pdf.setFontSize(18);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("STRATEGIC INTELLIGENCE & RISKS", margin, currentY);
+        pdf.setDrawColor(99, 102, 241);
+        pdf.line(margin, currentY + 3, 70, currentY + 3);
+        currentY += 20;
+
+        pdf.setFontSize(14);
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("Key Risk Observations", margin, currentY);
+        currentY += 12;
+
+        pdf.setFontSize(11);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(71, 85, 105);
+        const risks = Array.from(document.querySelectorAll('#dd-risks-list li')).map(li => li.innerText);
+        if (risks.length === 0) risks.push("No significant risks detected.");
+        risks.forEach(r => {
+            const t = pdf.splitTextToSize(`• ${r}`, pw - (margin * 2));
+            pdf.text(t, margin, currentY, { lineHeightFactor: 1.5 });
+            currentY += (t.length * 6) + 4;
+        });
+
+        currentY += 15;
+
+        pdf.setFontSize(14);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("Suggested Executive Actions", margin, currentY);
+        currentY += 12;
+
+        pdf.setFontSize(11);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(71, 85, 105);
+        const actions = Array.from(document.querySelectorAll('#dd-actions-list li')).map(li => li.innerText);
+        if (actions.length === 0) actions.push("No immediate action required.");
+        actions.forEach(a => {
+            const t = pdf.splitTextToSize(`• ${a}`, pw - (margin * 2));
+            pdf.text(t, margin, currentY, { lineHeightFactor: 1.5 });
+            currentY += (t.length * 6) + 4;
+        });
+
+        // --- PAGE 4 ---
+        pdf.addPage();
+        currentY = 30;
+
+        pdf.setFontSize(18);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(15, 23, 42);
+        pdf.text("PROJECT REGISTRY DRILLDOWN", margin, currentY);
+        pdf.setDrawColor(99, 102, 241);
+        pdf.line(margin, currentY + 3, 80, currentY + 3);
+        currentY += 20;
+
+        pdf.setFillColor(241, 245, 249);
+        pdf.rect(margin, currentY, pw - (margin * 2), 12, 'F');
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(71, 85, 105);
+        pdf.text("METRIC", margin + 5, currentY + 8);
+        pdf.text("VERIFIED VALUE", pw / 2, currentY + 8);
         
         pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(15, 23, 42);
         const tableData = [
             ["Project Identifier", p.project_name],
             ["Primary Location", p.location || "Not Specified"],
+            ["Operational Status", p.status || "Unknown"],
+            ["Total BOQ", `${total.toLocaleString()} MT`],
+            ["Production Done", `${done.toLocaleString()} MT`],
+            ["Pending Balance", `${balance.toLocaleString()} MT`],
             ["Production Efficiency", `${(completion/100).toFixed(2)} Index`],
-            ["Tonnage Variance", `${(total - done).toLocaleString()} MT`]
         ];
         
-        currentY += 5;
+        currentY += 15;
         tableData.forEach(row => {
-            pdf.text(row[0], 20, currentY + 5);
-            pdf.text(String(row[1]), 80, currentY + 5);
+            pdf.text(row[0], margin + 5, currentY + 6);
+            pdf.setFont("helvetica", "bold");
+            pdf.text(String(row[1]), pw / 2, currentY + 6);
+            pdf.setFont("helvetica", "normal");
             pdf.setDrawColor(241, 245, 249);
-            pdf.line(15, currentY + 8, pageWidth - 15, currentY + 8);
-            currentY += 5; // Further reduced row height
+            pdf.line(margin, currentY + 10, pw - margin, currentY + 10);
+            currentY += 12; 
         });
 
-        // 7. Footer
-        pdf.setFontSize(8);
-        pdf.setTextColor(148, 163, 184);
-        pdf.text("CONFIDENTIAL - BUILDINTEL AI PROPRIETARY SYSTEM", pageWidth / 2, pageHeight - 10, { align: "center" });
+        currentY += 20;
+        pdf.setFontSize(12);
+        pdf.setFont("helvetica", "italic");
+        pdf.setTextColor(100, 116, 139);
+        pdf.text("End of Drilldown Intelligence Report.", margin, currentY);
+
+        addFooter();
+
+        // 4. Cleanup & Save
+        chartInstances.forEach(c => c.destroy());
+        document.body.removeChild(container);
 
         const fileName = `BuildIntel_Executive_Report_${p.project_name.replace(/\s/g, '_')}.pdf`;
         pdf.save(fileName);

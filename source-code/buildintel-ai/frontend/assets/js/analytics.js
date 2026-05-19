@@ -54,6 +54,20 @@ const Analytics = {
 
         this.setupFilters();
         this.applyFilters();
+
+        if (!this.themeListenerAdded) {
+            window.addEventListener('themeChanged', () => {
+                if (this.allProjects && this.allProjects.length > 0) {
+                    const unified = document.getElementById("analytics-drilldown-unified-view");
+                    if (unified && unified.style.display === "block") {
+                        this.openDrilldownView(this.currentDrilldownType, this.currentDrilldownTitle, this.currentDrilldownValue);
+                    } else {
+                        this.applyFilters();
+                    }
+                }
+            });
+            this.themeListenerAdded = true;
+        }
       } else {
         console.warn("[Analytics] No dataset found in cache or backend.");
         this.renderEmptyState("No intelligence data available. Please ingest a dataset.");
@@ -118,6 +132,19 @@ const Analytics = {
         locFilter.value = "All";
         yearFilter.value = "All";
         this.applyFilters();
+      };
+    }
+
+    const toggleBtn = document.getElementById("toggleGraphIntelligence");
+    if (toggleBtn) {
+      toggleBtn.onclick = () => {
+        const containers = document.querySelectorAll(".graph-interpretation-container");
+        let allVisible = true;
+        containers.forEach(c => { if (c.style.display === "none") allVisible = false; });
+        
+        containers.forEach(c => {
+          c.style.display = allVisible ? "none" : "block";
+        });
       };
     }
   },
@@ -217,6 +244,14 @@ const Analytics = {
         this.renderLocationChart("locationVerticalChart", data);
         this.renderPareto("paretoChart", data);
         this.renderDelayImpact("workloadHorizontalChart", data);
+
+        // Render Graph Interpretations (Hidden by default on main view)
+        UI.renderChartInterpretation("statusDonutChart", "status", true);
+        UI.renderChartInterpretation("sCurveChart", "scurve", true);
+        UI.renderChartInterpretation("performanceBarChart", "performance", true);
+        UI.renderChartInterpretation("locationVerticalChart", "location", true);
+        UI.renderChartInterpretation("paretoChart", "pareto", true);
+        UI.renderChartInterpretation("workloadHorizontalChart", "risk", true);
     } catch (e) {
         console.error("[Analytics] Chart rendering loop failed:", e);
     }
@@ -973,6 +1008,7 @@ const Analytics = {
     // Save context for reset
     this.currentDrilldownType = type;
     this.currentDrilldownTitle = title;
+    this.currentDrilldownValue = value;
 
     main.style.display = "none";
     unified.style.display = "block";
@@ -1031,16 +1067,33 @@ const Analytics = {
         if (tableSection) tableSection.classList.add("hidden");
         if (resetBtn) resetBtn.classList.add("hidden");
 
-        // RENDER THE GRAPH ONLY IF NO VALUE (Initially or on reset)
         if (chartContainer) {
             chartContainer.style.display = "block";
             switch (type) {
-                case "status": this.renderStatusChart("drilldownMainChartCanvas", baseData); break;
-                case "sCurve": this.renderSCurve("drilldownMainChartCanvas", baseData); break;
-                case "plannedActual": this.renderPerformance("drilldownMainChartCanvas", baseData); break;
-                case "locations": this.renderLocationChart("drilldownMainChartCanvas", baseData); break;
-                case "pareto": this.renderPareto("drilldownMainChartCanvas", baseData); break;
-                case "remaining": this.renderDelayImpact("drilldownMainChartCanvas", baseData); break;
+                case "status":
+                    this.renderStatusChart("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "status");
+                    break;
+                case "sCurve":
+                    this.renderSCurve("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "scurve");
+                    break;
+                case "plannedActual":
+                    this.renderPerformance("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "performance");
+                    break;
+                case "locations":
+                    this.renderLocationChart("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "location");
+                    break;
+                case "pareto":
+                    this.renderPareto("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "pareto");
+                    break;
+                case "remaining":
+                    this.renderDelayImpact("drilldownMainChartCanvas", baseData);
+                    UI.renderChartInterpretation("drilldownMainChartCanvas", "risk");
+                    break;
             }
         }
     }
@@ -1222,7 +1275,7 @@ const Analytics = {
     }
     emptyDiv.innerHTML = `<i class="bi bi-folder-x text-5xl text-gray-300 mb-4 block"></i><h3 class="text-xl font-bold text-gray-700">${message}</h3>`;
     emptyDiv.style.display = "block";
-  },
+  }
 };
 
 window.Analytics = Analytics;

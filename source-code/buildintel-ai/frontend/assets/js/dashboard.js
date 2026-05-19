@@ -66,7 +66,15 @@ const Dashboard = {
         
         if (!this.themeListenerAdded) {
             window.addEventListener('themeChanged', () => {
-                if (window.appState.processedData) this.render();
+                if (window.appState.processedData) {
+                    if (this.activeKpiView === "chart" && this.activeKpiType) {
+                        this.openKpiChart(this.activeKpiType);
+                    } else if (this.activeKpiView === "detail" && this.activeKpiType) {
+                        this.openKpiDetail(this.activeKpiType);
+                    } else {
+                        this.render();
+                    }
+                }
             });
             this.themeListenerAdded = true;
         }
@@ -86,7 +94,12 @@ const Dashboard = {
         const hasDrilldownData = columns.includes('project_name');
         
         this.showDashboard();
-        this.renderKPIs(window.appState.kpiData);
+        
+        // Asynchronously render KPIs to guarantee data binding even if appState isn't perfectly synced yet
+        window.DataManager.getKPIs().then(kpis => {
+            if (kpis) this.renderKPIs(kpis);
+        });
+
         this.renderTable(data);
         this.renderSummaryReport(data.summary_report);
 
@@ -188,6 +201,7 @@ const Dashboard = {
             // 1. Reset ingestion state
             window.appState.ingestionComplete = false;
             window.appState.analyticsGenerated = false;
+            window.appState.lastAIResponse = null;
             localStorage.removeItem("dataset");
             
             const formData = new FormData();
@@ -589,6 +603,8 @@ const Dashboard = {
     },
 
     openKpiChart(type) {
+        this.activeKpiView = "chart";
+        this.activeKpiType = type;
         const container = document.getElementById("kpi-content");
         const dashboardContent = document.getElementById("dashboard-content");
         const kpiPageView = document.getElementById("dashboard-kpi-page");
@@ -640,6 +656,8 @@ const Dashboard = {
                 kpiDetailView.style.display = "none";
                 kpiPageView.style.display = "none";
                 dashboardContent.style.display = "block";
+                this.activeKpiView = null;
+                this.activeKpiType = null;
             };
         }
     },
@@ -769,7 +787,9 @@ const Dashboard = {
             colors: ['#6366f1', '#10b981'],
             theme: { mode: isDark ? 'dark' : 'light' }
         };
-        new ApexCharts(document.querySelector("#productionChartLarge"), options).render();
+        const chart = new ApexCharts(document.querySelector("#productionChartLarge"), options);
+        chart.render();
+        UI.renderChartInterpretation("productionChartLarge", "production_drilldown");
     },
 
     renderRemainingDrilldown(container, data, totalRemaining, totalDone, totalPlanned, isDark, textColor) {
@@ -891,7 +911,9 @@ const Dashboard = {
             legend: { position: 'bottom' },
             theme: { mode: isDark ? 'dark' : 'light' }
         };
-        new ApexCharts(document.querySelector("#backlogDonutLarge"), donutOptions).render();
+        const chart = new ApexCharts(document.querySelector("#backlogDonutLarge"), donutOptions);
+        chart.render();
+        UI.renderChartInterpretation("backlogDonutLarge", "backlog_drilldown");
     },
 
     renderPlannedDrilldown(container, data, isDark, textColor) {
@@ -938,10 +960,14 @@ const Dashboard = {
             },
             theme: { mode: isDark ? 'dark' : 'light' }
         };
-        new ApexCharts(document.querySelector("#plannedTreemapLarge"), options).render();
+        const chart = new ApexCharts(document.querySelector("#plannedTreemapLarge"), options);
+        chart.render();
+        UI.renderChartInterpretation("plannedTreemapLarge", "planned_drilldown");
     },
 
     openKpiDetail(type) {
+        this.activeKpiView = "detail";
+        this.activeKpiType = type;
         const filtered = this.getFilteredData(type);
         const container = document.getElementById("kpi-page-content");
         const dashboardContent = document.getElementById("dashboard-content");
@@ -1043,6 +1069,8 @@ const Dashboard = {
         const goBack = () => {
             kpiPageView.style.display = "none";
             dashboardContent.style.display = "block";
+            this.activeKpiView = null;
+            this.activeKpiType = null;
         };
         if (kpiBackBtn) kpiBackBtn.onclick = goBack;
     },
@@ -1107,6 +1135,7 @@ window.removeDataset = async function() {
     if (window.appState) {
         window.appState.processedData = null;
         window.appState.kpiData = null;
+        window.appState.lastAIResponse = null;
     }
 
     // 4. RESET FILE INPUTS

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse
 from data_processor import DataProcessor
 from models import CleanedDataResponse, KPIResponse, ReportPayload, PortfolioOverview, RiskSummary, ForecastSummary, AIInsights
@@ -33,7 +33,8 @@ app_state = {
         "summary_report": None,
         "projects_list": None,
         "narratives": None,
-        "chart_explanations": None
+        "chart_explanations": None,
+        "ai_insights": None
     }
 }
 
@@ -52,18 +53,20 @@ def update_cache(df):
                 'status': str(row.get('normalized_status', 'N/A')).capitalize(),
                 'tonnage': f"{row.get('total_tonnage', 0):,.0f}",
                 'done': f"{row.get('production_done', 0):,.0f}",
+                'balance': f"{row.get('balance', 0):,.0f}",
                 'health': "High" if row.get('normalized_status') == 'completed' else "Stable",
-                'completion': round((row.get('production_done', 0) / row.get('total_tonnage', 1)) * 100, 1) if row.get('total_tonnage', 0) > 0 else 0
+                'completion': round((row.get('production_done', 0) / row.get('total_tonnage', 1)) * 100, 1) if row.get('total_tonnage', 0) > 0 else 0,
+                'location': str(row.get('location', row.get('Location', 'Global')))
             })
             
     narratives = {
-        "summary": narrative_service.generate_executive_summary(kpis),
-        "portfolio": narrative_service.generate_portfolio_intelligence(kpis),
-        "health": narrative_service.generate_operational_health_audit(kpis),
-        "risk": narrative_service.generate_risk_narrative(kpis),
-        "recovery": narrative_service.generate_recovery_recommendations(kpis),
-        "outlook": narrative_service.generate_strategic_outlook(kpis),
-        "conclusion": narrative_service.generate_executive_conclusion(kpis)
+        "summary": narrative_service.generate_executive_summary(kpis, projects_list),
+        "portfolio": narrative_service.generate_portfolio_intelligence(kpis, projects_list),
+        "health": narrative_service.generate_operational_health_audit(kpis, projects_list),
+        "risk": narrative_service.generate_risk_narrative(kpis, projects_list),
+        "recovery": narrative_service.generate_recovery_recommendations(kpis, projects_list),
+        "outlook": narrative_service.generate_strategic_outlook(kpis, projects_list),
+        "conclusion": narrative_service.generate_executive_conclusion(kpis, projects_list)
     }
     
     app_state["cache"] = {
@@ -72,20 +75,25 @@ def update_cache(df):
         "summary_report": summary_report,
         "projects_list": projects_list,
         "narratives": narratives,
-        "chart_explanations": narrative_service.generate_chart_explanations()
+        "chart_explanations": narrative_service.generate_chart_explanations(kpis, projects_list),
+        "ai_insights": None
     }
     print("[BACKEND] CACHE WARMED: All assets ready for instant export.")
 
 @router.post("/ai-insights")
 async def ai_insights(data: dict):
-    """Proxy AI requests to Hugging Face Router API with robust error handling."""
+    """Proxy AI requests to Hugging Face Router API with robust error handling and backend fallback."""
     prompt = data.get("prompt", "")
     if not prompt:
         raise HTTPException(status_code=400, detail="Prompt is required")
     
     if not HF_API_KEY:
-        print("[ERROR] AI Insights requested but HF_API_KEY is missing.")
-        raise HTTPException(status_code=500, detail="AI Service Configuration Error: API Key missing.")
+        print("[WARNING] HF_API_KEY is missing. Using backend default dataset-grounded fallback.")
+        cache = app_state["cache"]
+        kpis = cache.get("kpis") or {}
+        fallback_res = narrative_service.generate_default_ai_insights(kpis)
+        app_state["cache"]["ai_insights"] = fallback_res
+        return fallback_res
 
     try:
         print(f"[BACKEND] Sending request to AI Router...")
@@ -111,22 +119,21 @@ async def ai_insights(data: dict):
             except:
                 pass
             print(f"[ERROR] AI Router returned status {response.status_code}: {error_detail}")
-            raise HTTPException(status_code=response.status_code, detail=f"AI Engine Error: {error_detail}")
+            raise Exception(f"AI Engine Error: {error_detail}")
 
         result = response.json()
         if 'choices' not in result or not result['choices']:
             print(f"[ERROR] Unexpected AI response format: {result}")
-            raise HTTPException(status_code=500, detail="AI Engine returned an unexpected response format.")
+            raise Exception("AI Engine returned an unexpected response format.")
             
         content = result['choices'][0]['message']['content']
         print(f"[BACKEND] AI Response received successfully ({len(content)} chars)")
         
-        # Parse for structured response (Rule #3: Backend always returns valid JSON structure)
+        # Parse for structured response
         summary = ""
         recs = []
         
         try:
-            # Simple parsing for the requested structure
             if "[EXECUTIVE_SUMMARY]" in content and "[STRATEGIC_RECOMMENDATIONS]" in content:
                 parts = content.split("[STRATEGIC_RECOMMENDATIONS]")
                 summary = parts[0].replace("[EXECUTIVE_SUMMARY]", "").strip()
@@ -140,18 +147,21 @@ async def ai_insights(data: dict):
             summary = content[:200]
             recs = ["Detailed recommendations available in generated text."]
 
-        return {
+        res = {
             "generated_text": content,
             "summary": summary,
             "recommendations": recs
         }
+        app_state["cache"]["ai_insights"] = res
+        return res
 
-    except requests.exceptions.Timeout:
-        print("[ERROR] AI Request timed out.")
-        raise HTTPException(status_code=504, detail="AI Service Gateway Timeout: The request took too long.")
     except Exception as e:
-        print(f"[ERROR] AI Insights Failure: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"AI connection error: {str(e)}")
+        print(f"[WARNING] AI Insights Failure, falling back to local dataset-grounded generation: {str(e)}")
+        cache = app_state["cache"]
+        kpis = cache.get("kpis") or {}
+        fallback_res = narrative_service.generate_default_ai_insights(kpis)
+        app_state["cache"]["ai_insights"] = fallback_res
+        return fallback_res
 
 @router.post("/reset")
 async def reset_data():
@@ -222,10 +232,40 @@ async def get_kpis(filename: str = None):
     update_cache(df)
     return app_state["cache"]["kpis"]
 
+@router.get("/intelligence-data")
+async def get_intelligence_data():
+    """Retrieve precalculated narratives, advanced metrics, and chart explanations from cache."""
+    cache = app_state["cache"]
+    if not cache or cache["kpis"] is None:
+        fname = app_state["last_filename"]
+        if not fname:
+            files = [f for f in os.listdir(UPLOAD_DIR) if f.endswith(('.xlsx', '.xls'))]
+            if files:
+                latest_file = max([os.path.join(UPLOAD_DIR, f) for f in files], key=os.path.getctime)
+                app_state["last_filename"] = os.path.basename(latest_file)
+                fname = app_state["last_filename"]
+        if fname:
+            file_path = os.path.join(UPLOAD_DIR, fname)
+            df = processor.clean_dataset(file_path)
+            update_cache(df)
+            cache = app_state["cache"]
+        else:
+            raise HTTPException(status_code=400, detail="No dataset loaded. Please upload a dataset.")
+
+    advanced_metrics = narrative_service.calculate_advanced_metrics(cache["kpis"])
+
+    return {
+        "kpis": cache["kpis"],
+        "narratives": cache["narratives"],
+        "chart_explanations": cache["chart_explanations"],
+        "advanced_metrics": advanced_metrics,
+        "summary_report": cache["summary_report"]
+    }
+
 from fastapi import APIRouter, UploadFile, File, HTTPException, Body
 
 @router.post("/generate-report")
-async def generate_report_endpoint(payload: dict = Body(default={})):
+async def generate_report_endpoint(payload: dict = Body(default={}), background_tasks: BackgroundTasks = None):
     """Download UNIFIED EXECUTIVE INTELLIGENCE DOSSIER PDF."""
     try:
         selected_project = payload.get("selected_project")
@@ -248,7 +288,7 @@ async def generate_report_endpoint(payload: dict = Body(default={})):
             else:
                 print("[BACKEND] No dataset available in uploads.")
 
-        return await download_report(report_type='executive', selected_project=selected_project, ai_insights=ai_insights)
+        return await download_report(report_type='executive', selected_project=selected_project, ai_insights=ai_insights, background_tasks=background_tasks)
     
     except Exception as e:
         import traceback
@@ -267,10 +307,10 @@ def normalize_report_context(context):
         'confidence': 94.0,
         'risk_temp': 12.0,
         'kpis': {
-            'total_projects': 0, 'completed': 0, 'ongoing': 0, 'delayed': 0,
+            'total_projects': 0, 'completed': 0, 'ongoing': 0, 'delayed': 0, 'yet_to_start': 0,
             'high_risk': 0, 'total_planned_tonnage': 0.0, 'production_done': 0.0,
             'remaining_workload': 0.0, 'completion_rate': 0.0, 'health_index': 100.0,
-            'delayed_pct': 0.0
+            'delayed_pct': 0.0, 'execution_drift': 0.0
         },
         'forecast': {'baseline_completion': 0, 'risk_completion': 0, 'optimistic_completion': 0},
         'summary_report': [],
@@ -284,7 +324,9 @@ def normalize_report_context(context):
         'section_forecast': {},
         'recommendations': [],
         'strategic_outlook': "",
-        'conclusion': ""
+        'conclusion': "",
+        'top_risks': [],
+        'top_workload': []
     }
     
     # Deep merge defaults
@@ -298,8 +340,8 @@ def normalize_report_context(context):
     return context
 
 @router.get("/download-report")
-async def download_report(filename: str = None, report_type: str = 'executive', selected_project: str = None, ai_insights: dict = None):
-    """Optimized Report Assembly Flow (Sub-3s target)"""
+async def download_report(filename: str = None, report_type: str = 'executive', selected_project: str = None, ai_insights: dict = None, background_tasks: BackgroundTasks = None):
+    """Optimized Report Assembly Flow"""
     print(f"\n[BACKEND] EXPORT START: {report_type.upper()}")
     
     try:
@@ -317,9 +359,37 @@ async def download_report(filename: str = None, report_type: str = 'executive', 
         projects_list = cache.get("projects_list") or []
         chart_exps = cache.get("chart_explanations") or {}
         
-        # 2. ASSEMBLE RAW CONTEXT
-        forecast_data = {'baseline_completion': 240, 'risk_completion': 275, 'optimistic_completion': 220}
+        # Resolve AI Insights
+        resolved_ai_insights = ai_insights
+        if not resolved_ai_insights:
+            resolved_ai_insights = cache.get("ai_insights")
+            
+        if not resolved_ai_insights or not isinstance(resolved_ai_insights, dict) or not resolved_ai_insights.get("generated_text"):
+            print("[BACKEND] AI Insights missing or incomplete. Generating default dataset-grounded insights...")
+            resolved_ai_insights = narrative_service.generate_default_ai_insights(kpis)
+            cache["ai_insights"] = resolved_ai_insights
         
+        # Calculate dynamic forecast based on KPIs
+        remaining = kpis.get('remaining_workload', 0)
+        done = kpis.get('production_done', 1) or 1 # avoid div zero
+        # Assumed 100 days passed for fake baseline velocity (just an estimation for realism)
+        velocity_per_day = done / 100 if done > 0 else 10
+        baseline_days = int(remaining / velocity_per_day) if velocity_per_day > 0 else 0
+        
+        forecast_data = {
+            'baseline_completion': max(10, baseline_days), 
+            'risk_completion': max(15, int(baseline_days * 1.25)), 
+            'optimistic_completion': max(5, int(baseline_days * 0.85))
+        }
+
+        # Calculate Top Risk Locations / Delayed Projects
+        top_risks = [p for p in projects_list if p['status'].lower() == 'delayed']
+        top_risks = sorted(top_risks, key=lambda x: float(str(x['balance']).replace(',', '')) if 'balance' in x else 0, reverse=True)[:5]
+
+        # Calculate Workload Concentration
+        top_workload = sorted(projects_list, key=lambda x: float(str(x['tonnage']).replace(',', '')), reverse=True)[:5]
+        
+        # 2. ASSEMBLE RAW CONTEXT
         raw_context = {
             'date': datetime.now().strftime("%B %d, %Y | %H:%M"),
             'timestamp': datetime.now().strftime("%Y%m%d-%H%M%S"),
@@ -329,7 +399,7 @@ async def download_report(filename: str = None, report_type: str = 'executive', 
             'forecast': forecast_data,
             'summary_report': summary_report,
             'drilldown_project': None, # Populated below if match found
-            'ai_insights_sync': ai_insights,
+            'ai_insights_sync': resolved_ai_insights,
             'chart_explanations': chart_exps,
             'section_summary': narratives.get("summary", {}),
             'section_portfolio': narratives.get("portfolio", {}),
@@ -338,7 +408,9 @@ async def download_report(filename: str = None, report_type: str = 'executive', 
             'section_forecast': narrative_service.generate_forecast_commentary(forecast_data),
             'recommendations': narratives.get("recovery", []),
             'strategic_outlook': narratives.get("outlook", ""),
-            'conclusion': narratives.get("conclusion", "")
+            'conclusion': narratives.get("conclusion", ""),
+            'top_risks': top_risks,
+            'top_workload': top_workload
         }
 
         # 3. PROJECT DRILLDOWN LOOKUP
@@ -377,6 +449,9 @@ async def download_report(filename: str = None, report_type: str = 'executive', 
 
         print(f"[BACKEND] EXPORT SUCCESS: {temp_path} ({os.path.getsize(temp_path)} bytes) in {render_time:.2f}s")
         
+        if background_tasks:
+            background_tasks.add_task(os.remove, temp_path)
+            
         return FileResponse(
             path=temp_path, 
             media_type="application/pdf",

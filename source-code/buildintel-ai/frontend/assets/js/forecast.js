@@ -2,36 +2,55 @@ const Forecast = {
     charts: {},
 
     async init() {
-        console.log("[Forecast] Initializing intelligence suite...");
-        const dataRes = await window.DataManager.getDataset();
-        if (!dataRes || !dataRes.rows || dataRes.rows.length === 0) {
-            UI.showNotification("Please upload a dataset first", "info");
-            return;
-        }
-
-        const data = dataRes.rows;
-        const analysis = this.analyzeForecast(data);
-        
-        // Render Summary FIRST to ensure visibility
-        this.renderStrategicSummary(analysis);
-        
-        // Render others
-        this.updateKPIs(analysis);
-        this.renderCharts(analysis);
-        this.renderScenarios(analysis);
-        this.renderPriorityList(analysis.priorityProjects);
-
-        // Rule #5: Force re-render on theme change
-        if (!this.themeListenerAdded) {
-            window.addEventListener('themeChanged', () => {
-                this.init();
-            });
-            const canvasT = document.getElementById('forecastTrajectoryChart');
-            if (canvasT) {
-                canvasT.style.cursor = 'pointer';
-                canvasT.onclick = () => { if (typeof openChartModal === 'function') openChartModal(this.charts.trajectory); };
+        try {
+            console.log("[Forecast] Initializing intelligence suite...");
+            const dataRes = await window.DataManager.getDataset();
+            console.log("[Forecast] DataRes received:", dataRes);
+            if (!dataRes || !dataRes.rows || dataRes.rows.length === 0) {
+                UI.showNotification("Please upload a dataset first", "info");
+                return;
             }
-            this.themeListenerAdded = true;
+
+            const data = dataRes.rows;
+            const analysis = this.analyzeForecast(data);
+            console.log("[Forecast] Analysis computed:", analysis);
+            
+            // Render Summary FIRST to ensure visibility
+            this.renderStrategicSummary(analysis);
+            console.log("[Forecast] Strategic Summary rendered");
+            
+            // Render others
+            this.updateKPIs(analysis);
+            console.log("[Forecast] KPIs updated");
+            this.renderCharts(analysis);
+            console.log("[Forecast] Charts rendered");
+            this.renderScenarios(analysis);
+            console.log("[Forecast] Scenarios rendered");
+            this.renderPriorityList(analysis.priorityProjects);
+            console.log("[Forecast] Priority List rendered");
+
+            // Rule #5: Force re-render on theme change
+            if (!this.themeListenerAdded) {
+                window.addEventListener('themeChanged', () => {
+                    this.init();
+                });
+                const canvasT = document.getElementById('forecastTrajectoryChart');
+                if (canvasT) {
+                    canvasT.style.cursor = 'pointer';
+                    canvasT.onclick = () => { if (typeof openChartModal === 'function') openChartModal(this.charts.trajectory); };
+                }
+                this.themeListenerAdded = true;
+            }
+        } catch (err) {
+            console.error("[Forecast] Error in init:", err);
+            const errDiv = document.createElement("div");
+            errDiv.style.color = "red";
+            errDiv.style.padding = "20px";
+            errDiv.style.background = "rgba(255,0,0,0.1)";
+            errDiv.style.border = "1px solid red";
+            errDiv.style.margin = "10px";
+            errDiv.innerText = "Error in init: " + err.message + "\nStack: " + err.stack;
+            document.getElementById('forecast-view')?.prepend(errDiv);
         }
     },
 
@@ -247,6 +266,7 @@ const Forecast = {
                 },
                 options: commonOptions
             });
+            UI.renderChartInterpretation("forecastTrajectoryChart", "workload_forecast");
         }
 
         const canvasB = document.getElementById('backlogDistributionChart');
@@ -267,6 +287,7 @@ const Forecast = {
                 },
                 options: commonOptions
             });
+            UI.renderChartInterpretation("backlogDistributionChart", "backlog_dist");
         }
     },
 

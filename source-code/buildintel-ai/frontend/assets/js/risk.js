@@ -109,6 +109,14 @@ const Risk = {
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
         const textColor = isDark ? "#e2e8f0" : "#1e293b";
 
+        // Destroy existing ApexCharts instances to prevent duplication & styling leaks
+        if (this.donutChart && typeof this.donutChart.destroy === 'function') {
+            try { this.donutChart.destroy(); } catch (e) { console.warn("Donut chart destroy failed:", e); }
+        }
+        if (this.barChart && typeof this.barChart.destroy === 'function') {
+            try { this.barChart.destroy(); } catch (e) { console.warn("Bar chart destroy failed:", e); }
+        }
+
         // 1. Portfolio Donut
         const donutOptions = {
             chart: { 
@@ -179,7 +187,9 @@ const Risk = {
                 }
             }
         };
-        new ApexCharts(document.querySelector("#riskDonut"), donutOptions).render();
+        this.donutChart = new ApexCharts(document.querySelector("#riskDonut"), donutOptions);
+        this.donutChart.render();
+        UI.renderChartInterpretation("riskDonut", "risk_dist");
 
         // STEP 8: FIX TOP RISK ZONES GRAPH (Weighted Logic)
         const locationMap = {};
@@ -275,7 +285,9 @@ const Risk = {
                 }
             }
         };
-        new ApexCharts(document.querySelector("#topRiskChart"), barOptions).render();
+        this.barChart = new ApexCharts(document.querySelector("#topRiskChart"), barOptions);
+        this.barChart.render();
+        UI.renderChartInterpretation("topRiskChart", "top_risk_zones");
     },
 
     generateStrategicInsights(moderate, low, healthScore) {

@@ -4,7 +4,8 @@
 window.appState = {
     processedData: null,
     kpiData: null,
-    lastAIResponse: null
+    lastAIResponse: null,
+    intelligenceData: null
 };
 
 /**
@@ -109,6 +110,27 @@ window.DataManager = {
         kpis.completion_rate = kpis.total_planned_tonnage > 0 ? (kpis.production_done / kpis.total_planned_tonnage * 100).toFixed(1) : 0;
         window.appState.kpiData = kpis;
         return kpis;
+    },
+
+    _intelligencePromise: null,
+    async getIntelligenceData(forceRefresh = false) {
+        if (window.appState.intelligenceData && !forceRefresh) return window.appState.intelligenceData;
+        if (this._intelligencePromise && !forceRefresh) return this._intelligencePromise;
+
+        this._intelligencePromise = (async () => {
+            try {
+                const data = await Api.getIntelligenceData();
+                if (data) {
+                    window.appState.intelligenceData = data;
+                    return data;
+                }
+            } catch (e) {
+                console.error("Intelligence data fetch failed:", e);
+            }
+            return null;
+        })();
+
+        return this._intelligencePromise;
     }
 };
 
@@ -217,7 +239,22 @@ function setupOnboardingListeners() {
     if (!btn || !input) return;
 
     btn.onclick = async () => {
-        if (window.DataManager.isDatasetValid()) {
+        let isValid = window.DataManager.isDatasetValid();
+        if (!isValid) {
+            UI.setLoading(true);
+            try {
+                const srvData = await window.DataManager.getDataset(true);
+                if (srvData && srvData.rows && srvData.rows.length > 0) {
+                    isValid = true;
+                }
+            } catch (e) {
+                console.warn("[Onboarding] Auto-fetch server dataset failed:", e);
+            } finally {
+                UI.setLoading(false);
+            }
+        }
+
+        if (isValid) {
             console.log("📊 [Onboarding] Data exists. Entering Dashboard.");
             sessionStorage.setItem("appInitialized", "true");
             await UI.loadComponent('view-target', 'components/dashboard.html');
@@ -533,3 +570,106 @@ document.addEventListener("click", function(e) {
         }
     }
 });
+
+/**
+ * Boardroom-grade Graph Interpretation Layer Injection Helper
+ */
+window.UI = window.UI || {};
+window.UI.renderChartInterpretation = async function(elementId, key, isHidden = false) {
+    try {
+        const intel = await window.DataManager.getIntelligenceData();
+        if (!intel || !intel.chart_explanations || !intel.chart_explanations[key]) {
+            console.warn(`[UI] Interpretation not found for key: ${key}`);
+            return;
+        }
+
+        const exp = intel.chart_explanations[key];
+        const el = document.getElementById(elementId);
+        if (!el) {
+            console.warn(`[UI] Canvas or container element not found: ${elementId}`);
+            return;
+        }
+
+        // Find the card container (e.g. .chart-card, .card, .chart-box, or parent element)
+        let container = el.closest(".chart-card, .card, .chart-box, .analytics-card, .dashboard-card");
+        if (!container) {
+            container = el.parentNode;
+        }
+
+        // Set dimensions of the container so content flow fits
+        container.style.height = "auto";
+        container.style.minHeight = "400px";
+        container.style.overflow = "visible";
+
+        // Remove ANY existing interpretation containers first to prevent duplicates/stacking
+        const oldBoxes = container.querySelectorAll(".graph-interpretation-container");
+        oldBoxes.forEach(box => box.remove());
+
+        const interpretBox = document.createElement("div");
+        interpretBox.className = "graph-interpretation-container";
+        interpretBox.setAttribute("data-key", key);
+
+        // Apply a premium, boardroom styling
+        interpretBox.style.marginTop = "24px";
+        interpretBox.style.padding = "20px";
+        interpretBox.style.borderTop = "1px solid var(--border-clean, rgba(120, 120, 120, 0.15))";
+        interpretBox.style.background = "var(--bg-card-subtle, rgba(128, 128, 128, 0.04))";
+        interpretBox.style.borderRadius = "12px";
+        interpretBox.style.fontSize = "0.85rem";
+        interpretBox.style.lineHeight = "1.6";
+        interpretBox.style.transition = "all 0.3s ease";
+        interpretBox.style.animation = "fadeInUp 0.5s ease-out";
+        if (isHidden) {
+            interpretBox.style.display = "none";
+        }
+
+        interpretBox.innerHTML = `
+            <div style="font-family: 'Outfit', sans-serif; font-size: 0.9rem; font-weight: 800; color: var(--primary, #6366f1); text-transform: uppercase; margin-bottom: 16px; letter-spacing: 0.75px; display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                ${exp.name} &mdash; Executive Analysis
+            </div>
+            <div class="interpret-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">What This Graph Represents</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 500;">${exp.represents}</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Why It Matters</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 500;">${exp.why_matters}</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Current Observation</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 500;">${exp.observation}</span>
+                    </div>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Executive Interpretation</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 500;">${exp.interpretation}</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Business Impact</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 500;">${exp.impact}</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary, #64748b); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Suggested Action</span>
+                        <span style="color: var(--text-primary, #1e293b); font-weight: 700; border-left: 3px solid var(--primary, #6366f1); padding-left: 8px; display: block; background: var(--bg-action-subtle, rgba(99, 102, 241, 0.05)); padding-top: 4px; padding-bottom: 4px;">${exp.action}</span>
+                    </div>
+                </div>
+            </div>
+            <style>
+                @keyframes fadeInUp {
+                    from { opacity: 0; transform: translateY(12px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                @media (max-width: 768px) {
+                    .interpret-grid { grid-template-columns: 1fr !important; }
+                }
+            </style>
+        `;
+        container.appendChild(interpretBox);
+    } catch (e) {
+        console.error("[UI] Error rendering chart interpretation:", e);
+    }
+};

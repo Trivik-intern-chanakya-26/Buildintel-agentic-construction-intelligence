@@ -55,5 +55,9 @@ const Api = {
 
     async getKPIData() {
         return await this.handleRequest('GET', '/kpi');
+    },
+
+    async getIntelligenceData() {
+        return await this.handleRequest('GET', '/intelligence-data');
     }
 };

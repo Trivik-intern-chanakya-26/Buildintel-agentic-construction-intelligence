@@ -59,17 +59,46 @@ const Insights = {
                 return;
             }
 
-            // 2. Perform Analysis based on synced state
+            // 2. Fetch or compute advanced metrics
+            const intel = await window.DataManager.getIntelligenceData();
+            const metrics = intel?.advanced_metrics || this.calculateAdvancedMetricsLocally(kpis);
+
+            // 3. Perform Analysis based on synced state
             const analysis = this.performMinimalAnalysis(rows);
 
             this.renderSummary(analysis);
-            this.renderAIInsightsMetrics();
+            this.renderDiagnostics(metrics);
             this.renderRiskDrivers(analysis);
             this.renderStrategicRecommendation(analysis);
             this.attachKPIListeners(rows);
 
-            // 3. Trigger Real AI (Async)
-            this.fetchAIInsights();
+            // 4. Trigger Real AI (Async)
+            await this.fetchAIInsights(false);
+
+            // 5. Bind Regenerate button
+            const btnRegen = document.getElementById("btn-regenerate-insights");
+            if (btnRegen) {
+                const newBtn = btnRegen.cloneNode(true);
+                btnRegen.parentNode.replaceChild(newBtn, btnRegen);
+                
+                newBtn.addEventListener("click", async () => {
+                    console.log("🔄 [Insights] Manually triggering AI Insights regeneration...");
+                    newBtn.disabled = true;
+                    newBtn.innerHTML = `<svg class="spinning" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 1s linear infinite; display: inline-block; margin-right: 4px;"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Regenerating...`;
+                    
+                    try {
+                        const freshIntel = await window.DataManager.getIntelligenceData(true);
+                        const freshMetrics = freshIntel?.advanced_metrics || this.calculateAdvancedMetricsLocally(window.appState?.kpiData);
+                        this.renderDiagnostics(freshMetrics);
+                        await this.fetchAIInsights(true);
+                    } catch (e) {
+                        console.error("Manual regeneration failed:", e);
+                    } finally {
+                        newBtn.disabled = false;
+                        newBtn.innerHTML = `<i class="bi bi-arrow-clockwise"></i> Force Regenerate`;
+                    }
+                });
+            }
 
             // Rule #5: Force re-render on theme change
             if (!this.themeListenerAdded) {
@@ -83,7 +112,6 @@ const Insights = {
             }
         } catch (error) {
             console.error("❌ [Insights] Initialization crash:", error);
-            // Attempt to show fallback even if init fails
             this.renderFallback();
         }
     },
@@ -150,7 +178,7 @@ const Insights = {
     },
 
     renderSummary(s) {
-        const el = document.getElementById('ai-summary-text');
+        const el = document.getElementById('ai-summary');
         if (!el) return;
         if (s.total === 0) { el.innerText = "No data available in the current portfolio."; return; }
 
@@ -176,20 +204,6 @@ const Insights = {
             </div>`;
     },
 
-    renderAIInsightsMetrics() {
-        const kpis = window.appState?.kpiData;
-        if (!kpis) return;
-
-        const setVal = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.innerText = val;
-        };
-
-        setVal("kpi-delayed", kpis.delayed);
-        setVal("kpi-backlog", (kpis.remaining_workload || 0).toLocaleString());
-        setVal("kpi-high-risk", kpis.high_risk);
-    },
-
     renderRiskDrivers(s) {
         const setVal = (id, val) => { const e = document.getElementById(id); if (e) e.innerText = val; };
         setVal('driver-delayed', s.mostDelayedProjName);
@@ -198,7 +212,7 @@ const Insights = {
     },
 
     renderStrategicRecommendation(s) {
-        const el = document.getElementById('ai-recommendation-list');
+        const el = document.getElementById('recommendations');
         if (!el) return;
 
         // REAL DATASET METRICS SYNC
@@ -240,7 +254,7 @@ const Insights = {
         switch (type) {
             case "delayed":
                 filtered = rows.filter(r =>
-                    Number(r.remaining) > 0 &&
+                    Number(r.remaining || r.balance || 0) > 0 &&
                     normalize(r.status || r.STATUS) !== "completed"
                 );
                 break;
@@ -248,7 +262,16 @@ const Insights = {
                 filtered = rows.filter(r => normalize(r.risk || r.RISK) === "high");
                 break;
             case "backlog":
-                filtered = [...rows].sort((a, b) => (Number(b.remaining) || 0) - (Number(a.remaining) || 0));
+                filtered = [...rows].sort((a, b) => (Number(b.remaining || b.balance || 0)) - (Number(a.remaining || a.balance || 0)));
+                break;
+            case "ongoing":
+                filtered = rows.filter(r => {
+                    const st = normalize(r.status || r.STATUS);
+                    return st.includes("active") || st.includes("ongoing") || st.includes("progres");
+                });
+                break;
+            case "completed":
+                filtered = rows.filter(r => normalize(r.status || r.STATUS).includes("complete"));
                 break;
             default:
                 filtered = rows;
@@ -260,7 +283,6 @@ const Insights = {
         const setup = (id, type, title) => {
             const el = document.getElementById(id);
             if (!el) return;
-            // Clean old listeners
             el.replaceWith(el.cloneNode(true));
             const newEl = document.getElementById(id);
             newEl.addEventListener('click', () => {
@@ -269,9 +291,11 @@ const Insights = {
             });
         };
 
-        setup('card-high-risk', 'high-risk', "High Risk Project Portfolio");
-        setup('card-delayed', 'delayed', "Delayed Project Inventory");
-        setup('card-backlog', 'backlog', "Comprehensive Backlog Analysis");
+        setup('card-delivery-confidence', 'delayed', "Delayed Project Inventory (Schedule Recovery Targets)");
+        setup('card-execution-stability', 'ongoing', "Ongoing Project Node Baseline Stability");
+        setup('card-recovery-feasibility', 'delayed', "Delayed Project Inventory (Schedule Recovery Targets)");
+        setup('card-resource-reliability', 'completed', "Completed Projects & Supply Reliability");
+        setup('card-risk-temp', 'high-risk', "High Risk Portfolio Exposure");
     },
 
     showDrilldown(title, filteredData) {
@@ -289,7 +313,7 @@ const Insights = {
                     <tr style="border-bottom: 1px solid var(--border-color);">
                         <td style="padding:15px; font-weight:600;">${r.project_name || r.PROJECT_NAME || 'N/A'}</td>
                         <td style="padding:15px;">${r.location || 'Unknown'}</td>
-                        <td style="padding:15px; font-weight:700;">${(Number(r.remaining) || 0).toLocaleString()} MT</td>
+                        <td style="padding:15px; font-weight:700;">${(Number(r.remaining || r.balance || 0)).toLocaleString()} MT</td>
                         <td style="padding:15px;">
                             <span style="background: ${this.getRiskColor(r)}; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">
                                 ${r.status || 'Ongoing'}
@@ -321,11 +345,171 @@ const Insights = {
         return '#22c55e';
     },
 
-    async fetchAIInsights() {
+    calculateAdvancedMetricsLocally(kpis) {
+        if (!kpis) return {
+            delivery_confidence: 94.0,
+            execution_stability: 88.5,
+            recovery_feasibility: "HIGH",
+            resource_reliability: "HIGH",
+            risk_temperature: 12.0,
+            severity: "LOW RISK"
+        };
+        const total = kpis.total_projects || 0;
+        const delayed = kpis.delayed || 0;
+        const completed = kpis.completed || 0;
+        const drift = kpis.execution_drift || 0.0;
+        const risk_temp = kpis.risk_temperature || 12.0;
+
+        const delayed_pct = total > 0 ? (delayed / total * 100) : 0;
+        
+        let delivery_confidence = 100 - (delayed_pct * 1.5) - (drift * 0.8);
+        delivery_confidence = Math.max(10, Math.min(99, Math.round(delivery_confidence * 10) / 10));
+        if (total === 0) delivery_confidence = 94.0;
+
+        let execution_stability = 100 - (drift * 2.0) - (delayed_pct * 1.0);
+        execution_stability = Math.max(15, Math.min(100, Math.round(execution_stability * 10) / 10));
+        if (total === 0) execution_stability = 88.5;
+
+        let recovery_feasibility = "HIGH";
+        if (delayed_pct >= 25) recovery_feasibility = "LOW";
+        else if (delayed_pct >= 10) recovery_feasibility = "MODERATE";
+
+        let resource_reliability = "HIGH";
+        if (completed < delayed) resource_reliability = "LOW";
+        else if (completed < delayed * 2) resource_reliability = "MODERATE";
+
+        let severity = "LOW RISK";
+        if (risk_temp > 65 || delayed_pct > 30) severity = "CRITICAL WATCHLIST";
+        else if (risk_temp > 40 || delayed_pct > 15) severity = "HIGH PRIORITY";
+        else if (risk_temp > 15 || delayed_pct > 5) severity = "MODERATE EXPOSURE";
+
+        return {
+            delivery_confidence,
+            execution_stability,
+            recovery_feasibility,
+            resource_reliability,
+            risk_temperature: risk_temp,
+            severity
+        };
+    },
+
+    renderDiagnostics(metrics) {
+        if (!metrics) return;
+
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = val;
+        };
+
+        const setProgress = (barId, val) => {
+            const el = document.getElementById(barId);
+            if (el) el.style.width = `${val}%`;
+        };
+
+        // 1. Delivery Confidence Score
+        setVal("val-delivery-confidence", `${metrics.delivery_confidence}%`);
+        setProgress("bar-delivery-confidence", metrics.delivery_confidence);
+        
+        let confDesc = "Nominal schedule alignment.";
+        if (metrics.delivery_confidence < 50) confDesc = "Critical delivery threat detected.";
+        else if (metrics.delivery_confidence < 80) confDesc = "Moderate baseline schedule risk.";
+        const descConf = document.getElementById("desc-delivery-confidence");
+        if (descConf) descConf.innerText = confDesc;
+
+        // 2. Execution Stability Index
+        setVal("val-execution-stability", `${metrics.execution_stability}%`);
+        setProgress("bar-execution-stability", metrics.execution_stability);
+        
+        let stabDesc = "Consistent execution velocity.";
+        if (metrics.execution_stability < 50) stabDesc = "Severe project sequence volatility.";
+        else if (metrics.execution_stability < 85) stabDesc = "Elevated delivery variance.";
+        const descStab = document.getElementById("desc-execution-stability");
+        if (descStab) descStab.innerText = stabDesc;
+
+        // 3. Recovery Feasibility
+        setVal("val-recovery-feasibility", metrics.recovery_feasibility);
+        let recVal = 30; // low
+        if (metrics.recovery_feasibility === "HIGH") recVal = 95;
+        else if (metrics.recovery_feasibility === "MODERATE") recVal = 65;
+        setProgress("bar-recovery-feasibility", recVal);
+        
+        let recDesc = "Ample capacity to absorb delays.";
+        if (metrics.recovery_feasibility === "LOW") recDesc = "Limited resource buffer remaining.";
+        else if (metrics.recovery_feasibility === "MODERATE") recDesc = "Moderate recovery path capacity.";
+        const descRec = document.getElementById("desc-recovery-feasibility");
+        if (descRec) descRec.innerText = recDesc;
+
+        // 4. Resource Reliability
+        setVal("val-resource-reliability", metrics.resource_reliability);
+        let resVal = 30;
+        if (metrics.resource_reliability === "HIGH") resVal = 95;
+        else if (metrics.resource_reliability === "MODERATE") resVal = 65;
+        setProgress("bar-resource-reliability", resVal);
+        
+        let resDesc = "Strong vendor fulfillment levels.";
+        if (metrics.resource_reliability === "LOW") resDesc = "Critical labor/supply deficits.";
+        else if (metrics.resource_reliability === "MODERATE") resDesc = "Moderate supplier reliability.";
+        const descRes = document.getElementById("desc-resource-reliability");
+        if (descRes) descRes.innerText = resDesc;
+
+        // 5. Portfolio Risk Temperature
+        setVal("val-risk-temp", `${metrics.risk_temperature}°`);
+        setProgress("bar-risk-temp", metrics.risk_temperature);
+        
+        let tempDesc = "Optimal operational temperature.";
+        if (metrics.risk_temperature > 65) tempDesc = "High stress path volatility.";
+        else if (metrics.risk_temperature > 30) tempDesc = "Elevated schedule-at-risk stress.";
+        const descTemp = document.getElementById("desc-risk-temp");
+        if (descTemp) descTemp.innerText = tempDesc;
+
+        // 6. Priority Badge
+        const badge = document.getElementById("insights-priority-badge");
+        if (badge) {
+            badge.innerText = metrics.severity;
+            badge.style.display = "inline-block";
+            badge.style.fontWeight = "800";
+            
+            // Map colors beautifully
+            if (metrics.severity === "CRITICAL WATCHLIST") {
+                badge.style.background = "rgba(239, 68, 68, 0.15)";
+                badge.style.color = "#ef4444";
+                badge.style.border = "1.5px solid rgba(239, 68, 68, 0.4)";
+            } else if (metrics.severity === "HIGH PRIORITY") {
+                badge.style.background = "rgba(245, 158, 11, 0.15)";
+                badge.style.color = "#f59e0b";
+                badge.style.border = "1.5px solid rgba(245, 158, 11, 0.4)";
+            } else if (metrics.severity === "MODERATE EXPOSURE") {
+                badge.style.background = "rgba(59, 130, 246, 0.15)";
+                badge.style.color = "#3b82f6";
+                badge.style.border = "1.5px solid rgba(59, 130, 246, 0.4)";
+            } else {
+                badge.style.background = "rgba(16, 185, 129, 0.15)";
+                badge.style.color = "#10b981";
+                badge.style.border = "1.5px solid rgba(16, 185, 129, 0.4)";
+            }
+        }
+    },
+
+    async fetchAIInsights(force = false) {
         console.log("⚡ [AI] Starting intelligence generation...");
         
+        if (window.appState?.lastAIResponse && !force) {
+            console.log("⚡ [AI] Using cached lastAIResponse...");
+            const cached = window.appState.lastAIResponse;
+            const summaryEl = document.getElementById("ai-summary");
+            const recEl = document.getElementById("recommendations");
+            if (summaryEl) summaryEl.innerText = cached.summary;
+            if (recEl) {
+                if (cached.isFallback || cached.recommendations.includes("</li>")) {
+                    recEl.innerHTML = cached.recommendations;
+                } else {
+                    recEl.innerHTML = this.formatRecommendations(cached.recommendations);
+                }
+            }
+            return;
+        }
+        
         try {
-            // STEP 1: SAFE DATA RETRIEVAL
             const storedRaw = localStorage.getItem("dataset");
             const data = storedRaw ? JSON.parse(storedRaw) : null;
             const rows = data?.rows || window.appState?.processedData?.rows || [];
@@ -338,7 +522,6 @@ const Insights = {
             const summaryEl = document.getElementById("ai-summary");
             const recEl = document.getElementById("recommendations");
 
-            // STEP 2: SAFE UI LOADING STATE
             if (summaryEl) summaryEl.innerText = "Synthesizing portfolio intelligence...";
             if (recEl) recEl.innerHTML = "<li>Analyzing execution patterns and risk vectors...</li>";
 
@@ -372,7 +555,6 @@ RAW DATASET SAMPLE:
 ${JSON.stringify(rows.slice(0, 20))}
 `;
 
-            // STEP 3: PROTECTED API CALL
             const response = await fetch("http://localhost:8001/ai-insights", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -392,10 +574,8 @@ ${JSON.stringify(rows.slice(0, 20))}
 
             console.log("✅ [AI] Raw response received.");
 
-            // STEP 4: MULTI-FORMAT RESPONSE HANDLING
             let aiText = "";
             if (result.summary && result.recommendations) {
-                // Handle new structured format if backend provides it
                 const recs = Array.isArray(result.recommendations) 
                     ? result.recommendations.join("\n") 
                     : result.recommendations;
@@ -408,18 +588,16 @@ ${JSON.stringify(rows.slice(0, 20))}
 
             if (!aiText) throw new Error("EMPTY_RESPONSE");
 
-            // STEP 5: SAFE PARSING
             const parsed = this.parseAIResponse(aiText);
             
-            // Sync with global state for reporting (Safe access)
             if (!window.appState) window.appState = {};
             window.appState.lastAIResponse = {
                 summary: parsed.summary || "Summary unavailable",
                 recommendations: parsed.recommendations || "Recommendations unavailable",
+                generated_text: aiText || "",
                 timestamp: new Date().toISOString()
             };
 
-            // STEP 6: PROTECTED RENDERING
             if (summaryEl) {
                 summaryEl.innerText = parsed.summary || "Strategic summary generation incomplete.";
             }
@@ -476,6 +654,7 @@ ${JSON.stringify(rows.slice(0, 20))}
                 window.appState.lastAIResponse = {
                     summary: fallbackSummary,
                     recommendations: fallbackRecs,
+                    generated_text: `[EXECUTIVE_SUMMARY]\n${fallbackSummary}\n\n[STRATEGIC_RECOMMENDATIONS]\n${fallbackRecs.replace(/<[^>]*>/g, "").trim()}`,
                     timestamp: new Date().toISOString(),
                     isFallback: true
                 };
@@ -487,4 +666,3 @@ ${JSON.stringify(rows.slice(0, 20))}
         }
     }
 };
-

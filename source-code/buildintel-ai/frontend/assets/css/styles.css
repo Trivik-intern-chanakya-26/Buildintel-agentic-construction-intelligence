@@ -235,12 +235,23 @@ canvas {
 
 [data-theme="light"] .glass,
 [data-theme="light"] .card, 
-[data-theme="light"] .dashboard-card {
-    background: rgba(255, 255, 255, 0.85) !important;
-    backdrop-filter: blur(6px) !important;
+[data-theme="light"] .dashboard-card,
+[data-theme="light"] .metric-card,
+[data-theme="light"] .analytics-card,
+[data-theme="light"] .graph-card,
+[data-theme="light"] .kpi-card,
+[data-theme="light"] .chart-box,
+[data-theme="light"] .drilldown-graph-card,
+[data-theme="light"] .drilldown-card-refined,
+[data-theme="light"] .chart-container,
+[data-theme="light"] .chart-wrapper,
+[data-theme="light"] .graph-container {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border-radius: 14px !important;
     box-shadow: 0 4px 20px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06) !important;
-    border: 1px solid rgba(0,0,0,0.05) !important;
+    border: 1px solid rgba(0,0,0,0.08) !important;
 }
 
 [data-theme="light"] .card:hover,

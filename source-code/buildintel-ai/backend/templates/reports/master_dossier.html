@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Strategic Dossier | BuildIntel AI</title>
-    <link rel="stylesheet" href="{{ css_path }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        {{ css_content | safe }}
+    </style>
     <style>
         .status-pill { padding: 1.5px 6px; border-radius: 3px; font-size: 8px; font-weight: 800; text-transform: uppercase; border: 1px solid #000; }
         .pill-completed { background: #dcfce7; color: #166534; }
@@ -21,7 +26,7 @@
         </div>
         <div class="header-meta">
             <div class="classification-tag">EXECUTIVE DOSSIER | REGISTRY {{ timestamp }}</div>
-            <div class="report-id">PAGE {{ caller() }} OF 07</div>
+            <div class="report-id">PAGE {{ caller() }} OF 08</div>
         </div>
     </header>
     <div class="section-marker">{{ section_id }} | {{ section_title }}</div>
@@ -34,17 +39,55 @@
     </footer>
     {% endmacro %}
 
+    {% macro graph_explanation(exp) %}
+    <div style="border: 1px solid var(--border-clean); border-left: 3px solid var(--accent-gold); border-radius: 4px; padding: 10px; margin-top: 3.5mm; background: #fafafa;">
+        <div style="font-size: 8.5px; font-weight: 700; color: var(--brand-primary); text-transform: uppercase; margin-bottom: 2mm; letter-spacing: 0.5px;">
+            {{ exp.name }} &mdash; Executive Analysis
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 15px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div>
+                    <span style="color: var(--text-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">What This Graph Represents</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; display: block;">{{ exp.represents }}</span>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">Why It Matters</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; display: block;">{{ exp.why_matters }}</span>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">Current Observation</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; display: block;">{{ exp.observation }}</span>
+                </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <div>
+                    <span style="color: var(--text-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">Executive Interpretation</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; display: block;">{{ exp.interpretation }}</span>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">Business Impact</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; display: block;">{{ exp.impact }}</span>
+                </div>
+                <div>
+                    <span style="color: var(--brand-secondary); font-weight: 700; font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.3px; display: block; margin-bottom: 1px;">Suggested Action</span>
+                    <span style="color: var(--text-primary); font-size: 7.5px; line-height: 1.3; font-weight: 700; display: block; border-left: 2px solid var(--brand-secondary); padding-left: 4px;">{{ exp.action }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endmacro %}
+
     <!-- PAGE 1: COVER PAGE -->
     <div class="pdf-page">
         <div class="cover-page">
             <div class="header-branding" style="margin-bottom: 10mm;">
-                <div class="brand-box" style="width: 28px; height: 28px; font-size: 14pt;">BI</div>
-                <div class="brand-text" style="font-size: 11pt;">BuildIntel AI</div>
+                <div class="brand-box" style="width: 28px; height: 28px; font-size: 14pt; background: var(--brand-primary); color: #ffffff;">BI</div>
+                <div class="brand-text" style="font-size: 14pt; color: var(--brand-primary); font-family: 'Outfit'; font-weight: 700;">BuildIntel AI</div>
             </div>
 
             <div class="cover-content">
                 <div class="section-marker">Portfolio Performance Audit</div>
-                <h1>Strategic Intelligence<br>Executive Dossier</h1>
+                <h1>Enterprise Executive<br>Intelligence Dossier</h1>
                 <p class="lead-text" style="width: 80%;">
                     A unified autonomous assessment of project nodes, execution health, and risk vectors across the {{ region }} portfolio registry.
                 </p>
@@ -89,6 +132,38 @@
         <div class="executive-callout">
             <div class="callout-label">Strategic Directive</div>
             <div>{{ section_summary.recommendation|default('Nominal monitoring suggested.') }}</div>
+        </div>
+
+        <h3>Portfolio Overview</h3>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 6mm;">
+            <div class="metric-card">
+                <div class="metric-label">Total Projects</div>
+                <div class="metric-value-premium">{{ kpis.total_projects }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Completed</div>
+                <div class="metric-value-premium" style="color: var(--status-success);">{{ kpis.completed }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Delayed</div>
+                <div class="metric-value-premium" style="color: var(--status-danger);">{{ kpis.delayed }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Ongoing / YTS</div>
+                <div class="metric-value-premium">{{ kpis.ongoing }} / {{ kpis.yet_to_start }}</div>
+            </div>
+            <div class="metric-card" style="grid-column: span 2;">
+                <div class="metric-label">Total Planned Tonnage (MT)</div>
+                <div class="metric-value-premium">{{ "{:,.0f}".format(kpis.total_planned_tonnage) }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Production Done</div>
+                <div class="metric-value-premium" style="color: var(--brand-secondary);">{{ "{:,.0f}".format(kpis.production_done) }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Remaining Workload</div>
+                <div class="metric-value-premium" style="color: var(--status-warning);">{{ "{:,.0f}".format(kpis.remaining_workload) }}</div>
+            </div>
         </div>
 
         <h3>Portfolio Deployment Matrix</h3>
@@ -196,44 +271,82 @@
         {{ report_footer() }}
     </div>
 
-    <!-- PAGE 4: VISUAL ANALYSIS -->
+    <!-- PAGE 4: VISUAL ANALYSIS (PART A) -->
     <div class="pdf-page">
         {% call report_header("Intelligence Graphics", "SECTION 03") %}3{% endcall %}
 
-        <h2>Executive Visual Analysis</h2>
+        <h2>Executive Visual Analysis &mdash; Risk &amp; Forecasting</h2>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-            <div class="executive-chart-box">
-                <div class="callout-label">Distribution Audit</div>
-                <div class="chart-placeholder">[ Unified Status Sync ]</div>
-                <p style="font-size: 7.5pt; color: var(--text-secondary);">{{ chart_explanations.status.interpretation }}</p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 2mm;">
+            <div class="executive-chart-box" style="margin-bottom: 0;">
+                <div class="callout-label" style="margin-bottom: 1mm;">Top Risk Locations (Delayed)</div>
+                <table class="audit-table" style="margin-top: 0; margin-bottom: 0; font-size: 7.5pt;">
+                    <thead>
+                        <tr><th>Project Node</th><th class="num">Remaining MT</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for risk in top_risks %}
+                        <tr><td>{{ risk.name }}</td><td class="num bold" style="color: var(--status-danger);">{{ risk.balance }}</td></tr>
+                        {% endfor %}
+                        {% if not top_risks %}
+                        <tr><td colspan="2" style="text-align: center; color: var(--text-muted); font-size: 7.5pt; padding: 10px;">No critical risks detected.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
             </div>
-            <div class="executive-chart-box">
-                <div class="callout-label">Velocity Tracking</div>
-                <div class="chart-placeholder">[ S-Curve Projection ]</div>
-                <p style="font-size: 7.5pt; color: var(--text-secondary);">{{ chart_explanations.scurve.meaning }}</p>
-            </div>
-        </div>
-
-        <div class="executive-chart-box" style="margin-top: 5mm;">
-            <div class="callout-label">Concentration Analysis (Pareto)</div>
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: center;">
-                <div class="chart-placeholder" style="height: 120px;">[ Pareto Logic Sync ]</div>
-                <div style="font-size: 7.5pt;">
-                    <div class="callout-label" style="opacity: 0.6; font-size: 5pt;">Audit Conclusion</div>
-                    <p style="margin-bottom: 2mm;">{{ chart_explanations.pareto.interpretation }}</p>
-                    <div class="callout-label" style="opacity: 0.6; font-size: 5pt;">Strategic Context</div>
-                    <p>{{ chart_explanations.pareto.meaning }}</p>
+            <div class="executive-chart-box" style="margin-bottom: 0;">
+                <div class="callout-label" style="margin-bottom: 2mm;">Forecast & Velocity Tracking</div>
+                <div style="padding: 10px; background: #fafafa; border: 1px solid var(--border-clean); margin: 0;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center;">
+                        <div><div class="metric-label">Optimistic</div><div class="bold" style="font-size: 14pt; color: var(--status-success);">{{ forecast.optimistic_completion }}d</div></div>
+                        <div><div class="metric-label">Baseline</div><div class="bold" style="font-size: 14pt;">{{ forecast.baseline_completion }}d</div></div>
+                        <div><div class="metric-label">Risk Adj.</div><div class="bold" style="font-size: 14pt; color: var(--status-danger);">{{ forecast.risk_completion }}d</div></div>
+                    </div>
                 </div>
             </div>
         </div>
 
+        {{ graph_explanation(chart_explanations.status) }}
+        {{ graph_explanation(chart_explanations.scurve) }}
+
         {{ report_footer() }}
     </div>
 
-    <!-- PAGE 5: PROJECT DRILLDOWN -->
+    <!-- PAGE 5: VISUAL ANALYSIS (PART B) -->
     <div class="pdf-page">
-        {% call report_header("Case Drilldown", "SECTION 04") %}4{% endcall %}
+        {% call report_header("Intelligence Graphics", "SECTION 03") %}4{% endcall %}
+
+        <h2>Executive Visual Analysis &mdash; Workload Concentration</h2>
+
+        <div class="executive-chart-box" style="margin-top: 2mm; margin-bottom: 2mm;">
+            <div class="callout-label">Workload Concentration (Top 5 Projects)</div>
+            <table class="audit-table" style="margin-top: 2mm; margin-bottom: 0;">
+                <thead>
+                    <tr><th>Project Node</th><th>Status</th><th class="num">Tonnage MT</th></tr>
+                </thead>
+                <tbody>
+                    {% for w in top_workload %}
+                    <tr>
+                        <td>{{ w.name }}</td>
+                        <td><span class="status-pill pill-{{ w.status|lower }}">{{ w.status }}</span></td>
+                        <td class="num bold">{{ w.tonnage }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not top_workload %}
+                    <tr><td colspan="3" style="text-align: center; color: var(--text-muted); font-size: 8pt; padding: 15px;">No workload data available.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {{ graph_explanation(chart_explanations.pareto) }}
+
+        {{ report_footer() }}
+    </div>
+
+    <!-- PAGE 6: PROJECT DRILLDOWN -->
+    <div class="pdf-page">
+        {% call report_header("Case Drilldown", "SECTION 04") %}5{% endcall %}
 
         {% if drilldown_project %}
         <h2>Case Audit: {{ drilldown_project.name }}</h2>
@@ -302,19 +415,33 @@
         {{ report_footer() }}
     </div>
 
-    <!-- PAGE 6: AI INTELLIGENCE -->
+    <!-- PAGE 7: AI INTELLIGENCE -->
     <div class="pdf-page">
-        {% call report_header("AI Intelligence", "SECTION 05") %}5{% endcall %}
+        {% call report_header("AI Intelligence", "SECTION 05") %}6{% endcall %}
 
         <h2>Strategic AI Insights</h2>
-        <div class="executive-callout" style="border-left-color: var(--brand-secondary); background: rgba(129, 140, 248, 0.05);">
-            <div class="callout-label">Autonomous Directive</div>
-            <div style="font-size: 9.5pt; line-height: 1.8; color: var(--text-primary);">
-                {% set ai_text = ai_insights_sync.generated_text if ai_insights_sync and ai_insights_sync.generated_text else 'Registry analysis in progress. Executive vectors stabilizing.' %}
-                {% set ai_lines = ai_text.replace('. ', '.\n').split('\n') %}
-                {% for line in ai_lines if line|length > 5 %}
-                    <div class="exec-bullet">{{ line }}</div>
-                {% endfor %}
+        <div class="executive-callout" style="border-left-color: var(--brand-secondary); background: rgba(129, 140, 248, 0.03); padding: 15px;">
+            <div class="callout-label">Strategic Summary</div>
+            <p style="font-size: 9pt; line-height: 1.6; color: var(--text-primary); margin-bottom: 4mm; text-align: justify;">
+                {{ ai_insights_sync.summary if ai_insights_sync and ai_insights_sync.summary else 'Registry analysis in progress. Executive vectors stabilizing.' }}
+            </p>
+            
+            <div class="callout-label" style="margin-top: 4mm;">Strategic Recommendations</div>
+            <div style="font-size: 8.5pt; line-height: 1.5; color: var(--text-primary); display: flex; flex-direction: column; gap: 6px;">
+                {% if ai_insights_sync and ai_insights_sync.recommendations %}
+                    {% if ai_insights_sync.recommendations is string %}
+                        {% set rec_lines = ai_insights_sync.recommendations.split('\n') %}
+                        {% for line in rec_lines if line|length > 5 %}
+                            <div class="exec-bullet">{{ line|replace('* ', '')|replace('- ', '')|replace('• ', '')|trim }}</div>
+                        {% endfor %}
+                    {% else %}
+                        {% for rec in ai_insights_sync.recommendations %}
+                            <div class="exec-bullet">{{ rec|trim }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% else %}
+                    <div class="exec-bullet">Priority recommendations pending further analysis.</div>
+                {% endif %}
             </div>
         </div>
 
@@ -335,9 +462,9 @@
         {{ report_footer() }}
     </div>
 
-    <!-- PAGE 7: RESOLUTION -->
+    <!-- PAGE 8: RESOLUTION -->
     <div class="pdf-page">
-        {% call report_header("Resolution", "SECTION 06") %}6{% endcall %}
+        {% call report_header("Resolution", "SECTION 06") %}7{% endcall %}
 
         <h2>Executive Directives</h2>
         <table class="audit-table" style="margin-top: 2mm;">
@@ -357,12 +484,24 @@
             </tbody>
         </table>
 
-        <div class="executive-callout" style="margin-top: 10mm; border-left-width: 6px;">
-            <div class="callout-label">Strategic Outlook</div>
-            <div style="font-size: 13pt; font-weight: 800; color: var(--brand-primary); margin-bottom: 5px;">
-                {{ conclusion|default('Stability Confirmed.') }}
+        <div class="executive-callout" style="margin-top: 5mm; border-left-width: 6px; border-left-color: var(--accent-gold); background: #fafafa;">
+            <div class="callout-label">Executive Audit Conclusion</div>
+            <div style="font-size: 11pt; font-weight: 700; color: var(--brand-primary); margin-bottom: 2mm;">
+                Strategic Portfolio Outlook
             </div>
-            <p style="font-size: 8.5pt; color: var(--text-secondary);">{{ strategic_outlook|default('Maintaining high-fidelity delivery trajectory across all registry nodes.') }}</p>
+            <p style="font-size: 8.5pt; color: var(--text-secondary); line-height: 1.5; font-weight: 700; margin-bottom: 3mm;">
+                {{ strategic_outlook|default('Maintaining high-fidelity delivery trajectory across all registry nodes.') }}
+            </p>
+            <div style="font-size: 8.5pt; color: var(--text-primary); line-height: 1.5; text-align: justify; display: flex; flex-direction: column; gap: 6px;">
+                {% if conclusion %}
+                    {% set paragraphs = conclusion.split('\n\n') %}
+                    {% for p in paragraphs %}
+                        <p style="margin: 0;">{{ p }}</p>
+                    {% endfor %}
+                {% else %}
+                    <p style="margin: 0;">Stability Confirmed.</p>
+                {% endif %}
+            </div>
         </div>
 
         <div style="margin-top: 20mm; display: flex; justify-content: space-between; align-items: flex-end;">
