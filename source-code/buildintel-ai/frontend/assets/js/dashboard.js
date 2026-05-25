@@ -194,6 +194,34 @@ const Dashboard = {
 
     async handleUpload(file) {
         if (!file) return;
+        
+        // --- 1. FILE TYPE VALIDATION ---
+        const allowedExtensions = ['csv', 'xlsx', 'xls'];
+        const fileExt = file.name.split('.').pop().toLowerCase();
+        
+        if (!allowedExtensions.includes(fileExt)) {
+            this.showEnterpriseAlert(
+                "Invalid Dataset Format", 
+                "The uploaded file does not match the required BuildIntel AI dataset structure. Please upload a valid CSV or Excel dataset with the correct project intelligence format."
+            );
+            return; // Prevent processing
+        }
+
+        // --- 2. STRUCTURE/SCHEMA VALIDATION ---
+        try {
+            await this.validateDatasetStructure(file);
+        } catch (e) {
+            if (e.message.includes("schema validation failed") || e.message.includes("missing")) {
+                this.showEnterpriseAlert("Invalid Dataset Format", e.message);
+            } else {
+                this.showEnterpriseAlert(
+                    "Invalid Dataset Format", 
+                    "The uploaded file does not match the required BuildIntel AI dataset structure. Please upload a valid CSV or Excel dataset with the correct project intelligence format."
+                );
+            }
+            return; // Prevent processing
+        }
+
         UI.setLoading(true);
         UI.showNotification(`Initializing ingestion for ${file.name}...`);
 
@@ -254,6 +282,141 @@ const Dashboard = {
         } finally {
             UI.setLoading(false);
         }
+    },
+
+    async validateDatasetStructure(file) {
+        return new Promise((resolve, reject) => {
+            const fileExt = file.name.split('.').pop().toLowerCase();
+            
+            const checkHeaders = (headers) => {
+                if (!headers || headers.length < 2) {
+                    return reject(new Error("Dataset schema validation failed. Required project intelligence fields are missing."));
+                }
+                
+                const headerString = headers.join(' ').toLowerCase();
+                let missingCount = 0;
+                
+                // Flexible check for required intelligence fields
+                if (!headerString.includes('project') && !headerString.includes('description') && !headerString.includes('name')) missingCount++;
+                if (!headerString.includes('tonnage') && !headerString.includes('boq') && !headerString.includes('weight') && !headerString.includes('qty') && !headerString.includes('production') && !headerString.includes('status') && !headerString.includes('balance')) missingCount++;
+                
+                if (missingCount >= 2 || headers.length < 3) {
+                    reject(new Error("Dataset schema validation failed. Required project intelligence fields are missing."));
+                } else {
+                    resolve(true);
+                }
+            };
+
+            if (fileExt === 'csv') {
+                if (typeof Papa === 'undefined') return resolve(true); // Fallback if library missing
+                Papa.parse(file, {
+                    header: true,
+                    preview: 1,
+                    complete: function(results) {
+                        if (!results || !results.meta || !results.meta.fields || results.meta.fields.length === 0) {
+                            reject(new Error("The uploaded file does not match the required BuildIntel AI dataset structure."));
+                            return;
+                        }
+                        checkHeaders(results.meta.fields);
+                    },
+                    error: function() {
+                        reject(new Error("Invalid CSV format."));
+                    }
+                });
+            } else if (fileExt === 'xlsx' || fileExt === 'xls') {
+                if (typeof XLSX === 'undefined') return resolve(true); // Fallback if library missing
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array', sheetRows: 1});
+                        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                            reject(new Error("Empty Excel dataset."));
+                            return;
+                        }
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                        if (!json || json.length === 0 || json[0].length === 0) {
+                            reject(new Error("Dataset schema validation failed. Required project intelligence fields are missing."));
+                            return;
+                        }
+                        checkHeaders(json[0]);
+                    } catch (err) {
+                        reject(new Error("Corrupted or invalid Excel format."));
+                    }
+                };
+                reader.onerror = function() {
+                    reject(new Error("Could not read file."));
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                reject(new Error("Unsupported file format."));
+            }
+        });
+    },
+
+    showEnterpriseAlert(title, message) {
+        let alertBox = document.getElementById("enterprise-validation-alert");
+        if (!alertBox) {
+            alertBox = document.createElement("div");
+            alertBox.id = "enterprise-validation-alert";
+            
+            // Enterprise Boardroom Styling
+            alertBox.style.position = "fixed";
+            alertBox.style.top = "24px";
+            alertBox.style.left = "50%";
+            alertBox.style.transform = "translateX(-50%)";
+            alertBox.style.width = "480px";
+            alertBox.style.maxWidth = "90vw";
+            alertBox.style.backgroundColor = "var(--bg-card, #ffffff)";
+            alertBox.style.border = "1px solid var(--border-clean, #e5e7eb)";
+            alertBox.style.borderLeft = "4px solid #ef4444";
+            alertBox.style.borderRadius = "12px";
+            alertBox.style.boxShadow = "0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
+            alertBox.style.padding = "20px";
+            alertBox.style.zIndex = "99999";
+            alertBox.style.display = "none";
+            
+            // Respect dark mode if applicable
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            if (isDark) {
+                alertBox.style.backgroundColor = "#1e293b";
+                alertBox.style.border = "1px solid #334155";
+                alertBox.style.borderLeft = "4px solid #ef4444";
+                alertBox.style.boxShadow = "0 10px 25px -5px rgba(0,0,0,0.5)";
+            }
+            
+            document.body.appendChild(alertBox);
+        }
+
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const textColor = isDark ? "#f8fafc" : "#111827";
+        const descColor = isDark ? "#94a3b8" : "#4b5563";
+
+        alertBox.innerHTML = `
+            <div style="display: flex; align-items: flex-start; gap: 16px;">
+                <div style="background-color: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                    <i class="bi bi-exclamation-triangle-fill" style="color: #ef4444; font-size: 1.25rem;"></i>
+                </div>
+                <div style="flex: 1;">
+                    <h3 style="margin: 0 0 8px 0; font-size: 1.1rem; font-weight: 700; color: ${textColor};">${title}</h3>
+                    <p style="margin: 0; font-size: 0.95rem; color: ${descColor}; line-height: 1.5;">${message}</p>
+                </div>
+                <button onclick="this.parentElement.parentElement.style.display='none'" style="background: none; border: none; cursor: pointer; color: #9ca3af; padding: 4px; border-radius: 4px; transition: background 0.2s;">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        `;
+        
+        alertBox.style.display = "block";
+        
+        // Auto-dismiss after 8 seconds
+        setTimeout(() => {
+            if (alertBox && alertBox.style.display === "block") {
+                alertBox.style.display = "none";
+            }
+        }, 8000);
     },
 
     async launchDashboard() {
@@ -1121,6 +1284,13 @@ const Dashboard = {
 window.removeDataset = async function() {
     console.log("🧹 [Reset] Initiating full system purge...");
     
+    // CALL BACKEND RESET TO DELETE FILES
+    try {
+        await fetch("http://localhost:8001/reset", { method: "POST" });
+    } catch(e) {
+        console.warn("Backend purge failed:", e);
+    }
+    
     // 1. CLEAR GLOBAL FLAGS (MANDATORY PER REQUIREMENTS)
     window.dashboardReady = false;
     window.datasetValid = false;
@@ -1136,9 +1306,31 @@ window.removeDataset = async function() {
         window.appState.processedData = null;
         window.appState.kpiData = null;
         window.appState.lastAIResponse = null;
+        window.appState.intelligenceData = null;
+    }
+    
+    // 4. RESET DATA MANAGER CACHES
+    if (window.DataManager) {
+        window.DataManager._datasetPromise = null;
+        window.DataManager._kpiPromise = null;
+        window.DataManager._intelligencePromise = null;
     }
 
-    // 4. RESET FILE INPUTS
+    // 5. DESTROY CHARTS TO CLEAR MEMORY AND CANVAS
+    if (window.dashboardCharts) {
+        Object.values(window.dashboardCharts).forEach(chart => {
+            if (chart && typeof chart.destroy === 'function') chart.destroy();
+        });
+        window.dashboardCharts = {};
+    }
+    if (window.analyticsCharts) {
+        Object.values(window.analyticsCharts).forEach(chart => {
+            if (chart && typeof chart.destroy === 'function') chart.destroy();
+        });
+        window.analyticsCharts = {};
+    }
+
+    // 6. RESET FILE INPUTS
     ['onboarding-file-input', 'file-input', 'secondary-file-input'].forEach(id => {
         const input = document.getElementById(id);
         if (input) input.value = "";
@@ -1146,7 +1338,7 @@ window.removeDataset = async function() {
     
     UI.showNotification("Intelligence dataset purged. System reset.");
     
-    // 5. IMMEDIATE TRANSITION TO ENTRY GATE
+    // 7. IMMEDIATE TRANSITION TO ENTRY GATE
     await UI.loadComponent('view-target', 'components/onboarding.html');
     if (typeof setupOnboardingListeners === 'function') setupOnboardingListeners();
 

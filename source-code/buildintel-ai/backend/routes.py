@@ -167,6 +167,16 @@ async def ai_insights(data: dict):
 async def reset_data():
     app_state["last_filename"] = None
     app_state["cache"] = {k: None for k in app_state["cache"]}
+    
+    # Fully purge the uploads folder so auto-load never triggers
+    try:
+        for f in os.listdir(UPLOAD_DIR):
+            file_path = os.path.join(UPLOAD_DIR, f)
+            if os.path.isfile(file_path):
+                os.unlink(file_path)
+    except Exception as e:
+        print(f"[ERROR] Failed to clear uploads: {e}")
+        
     return {"status": "reset done"}
 
 @router.post("/upload")
