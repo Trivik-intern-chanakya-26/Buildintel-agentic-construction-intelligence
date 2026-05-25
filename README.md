@@ -132,14 +132,20 @@ python -m uvicorn main:app --reload --port 8001
 ### Project Analytics
 ![Project Analytics](documentation/screenshots/analytics.png)
 
-### AI Insights
-![AI Insights](documentation/screenshots/ai-insights.png)
-
 ### Project Drilldown
 ![Project Drilldown](documentation/screenshots/drilldown.png)
 
 ### Risk Intelligence
 ![Risk Intelligence](documentation/screenshots/risk.png)
+
+### AI Insights
+![AI Insights](documentation/screenshots/ai-insights.png)
+
+### Forecast & Planning
+![Forecast & Planning](documentation/screenshots/forecast.png)
+
+### Strategic Intelligence Report
+![Strategic Intelligence Report](documentation/screenshots/report.png)
 
 ---
 
